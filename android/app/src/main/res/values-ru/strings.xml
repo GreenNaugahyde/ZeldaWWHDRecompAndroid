@@ -309,6 +309,22 @@
     <string name="opt_mod_leaf_lift_height_hint">Насколько каждый взмах поднимает Линка; 100% — примерно его рост</string>
     <string name="opt_mod_direct_camera">Прямая камера на правом стике</string>
     <string name="opt_mod_direct_camera_hint">Без сглаживания: камера сразу следует за стиком</string>
+    <string name="opt_cam_stick_pitch">Правый стик вверх и вниз</string>
+    <string name="opt_cam_stick_pitch_hint">Зум: ближе и ниже, как в игре. Обзор: камера наклоняется вверх и вниз на том же расстоянии</string>
+    <string-array name="cam_stick_pitch_modes">
+        <item>Зум (оригинал)</item>
+        <item>Смотреть вверх и вниз</item>
+    </string-array>
+    <string name="opt_aim_left_stick">Прицеливание от первого лица</string>
+    <string name="opt_aim_left_stick_hint">Какой стик целится от первого лица, с луком, крюком, бумерангом, подзорной трубой и пикто-камерой. Левый стик: как на GameCube, правый стик идёт и приближает</string>
+    <string-array name="aim_stick_modes">
+        <item>Правый стик (HD)</item>
+        <item>Левый стик (классика)</item>
+    </string-array>
+    <string name="opt_slow_walk">Медленный шаг (удерживать)</string>
+    <string name="opt_slow_walk_hint">Удерживайте его кнопку контроллера: Линк идёт медленно, для узких карнизов</string>
+    <string name="opt_slow_walk_share">Скорость шага</string>
+    <string name="opt_slow_walk_share_hint">Насколько далеко достаёт левый стик, пока она удерживается</string>
     <string name="opt_mod_fast_scenes">Быстрые смены сцен</string>
     <string name="opt_mod_ff_cutscenes">Ускорять катсцены</string>
     <string name="opt_mod_ff_dialogues">Ускорять диалоги</string>
@@ -357,6 +373,11 @@
     <string name="postbox_ask_no">Нет</string>
     <string name="opt_link_clothes">Одежда Линка</string>
     <string name="opt_link_clothes_hint">Одежда героя или повседневная (рубашка с лобстером) — в любой момент; смена показывается облачком дыма. Как в сюжете: решает игра</string>
+    <string name="opt_music_volume">Громкость музыки</string>
+    <string name="opt_music_volume_hint">Музыка игры: от тишины до вдвое громче</string>
+    <string name="opt_effects_volume">Громкость звуков</string>
+    <string name="opt_effects_volume_hint">Всё, кроме музыки: шаги, мечи, голоса, море и ветер</string>
+    <string name="opt_volume_off">Выкл.</string>
     <string name="opt_gamepad_sounds">Звуки GamePad</string>
     <string name="opt_gamepad_sounds_hint">Звуки, которые Wii U играет только через динамик GamePad: его меню, смена предметов, сохранение, а также звуки меню настроек</string>
     <string name="opt_l_drc_pages">L листает страницы GamePad</string>
@@ -1265,6 +1286,7 @@
     <string name="perf_settings">Настройки (разрешение, эффекты, драйвер GPU)</string>
     <string name="perf_move_hint">Тащите, чтобы двигать · коснитесь в другом месте, когда закончите</string>
     <string name="start_last_loading">Загрузка последнего сеанса…</string>
+    <string name="start_last_unusable">Последний сеанс не загрузить (сохранён другой версией игры или приложения).</string>
     <string name="quit_saving">Сохранение последнего сеанса…</string>
     <string name="opt_ok">ОК</string>
     <string name="bench_offer_title">Найти лучшие настройки</string>

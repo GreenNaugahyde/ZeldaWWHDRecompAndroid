@@ -306,6 +306,22 @@
     <string name="opt_mod_leaf_lift_height_hint">Quanto ogni sventolata solleva Link; 100% è circa la sua altezza</string>
     <string name="opt_mod_direct_camera">Telecamera diretta con lo stick destro</string>
     <string name="opt_mod_direct_camera_hint">Senza attenuazione: la telecamera segue subito lo stick</string>
+    <string name="opt_cam_stick_pitch">Levetta destra su e giù</string>
+    <string name="opt_cam_stick_pitch_hint">Zoom: più vicino e più in basso, come nel gioco. Guarda: la telecamera si inclina su e giù alla stessa distanza</string>
+    <string-array name="cam_stick_pitch_modes">
+        <item>Zoom (originale)</item>
+        <item>Guarda su e giù</item>
+    </string-array>
+    <string name="opt_aim_left_stick">Mira in prima persona</string>
+    <string name="opt_aim_left_stick_hint">Quale levetta mira in prima persona, con arco, rampino, boomerang, cannocchiale e Pictobox. Levetta sinistra: come sul GameCube, la levetta destra cammina e zooma</string>
+    <string-array name="aim_stick_modes">
+        <item>Levetta destra (HD)</item>
+        <item>Levetta sinistra (classica)</item>
+    </string-array>
+    <string name="opt_slow_walk">Cammina piano (tieni premuto)</string>
+    <string name="opt_slow_walk_hint">Tieni premuto il suo pulsante del controller: Link cammina piano, per le sporgenze strette</string>
+    <string name="opt_slow_walk_share">Velocità del passo</string>
+    <string name="opt_slow_walk_share_hint">Fin dove arriva la levetta sinistra mentre è premuto</string>
     <string name="opt_mod_fast_scenes">Cambi di scena veloci</string>
     <string name="opt_mod_ff_cutscenes">Avanti veloce nelle scene</string>
     <string name="opt_mod_ff_dialogues">Avanti veloce nei dialoghi</string>
@@ -354,6 +370,11 @@
     <string name="postbox_ask_no">No</string>
     <string name="opt_link_clothes">Abiti di Link</string>
     <string name="opt_link_clothes_hint">La tunica dell\'eroe o i suoi abiti di tutti i giorni (la maglia con l\'aragosta) in qualsiasi momento; un cambio appare con una nuvola di fumo. Come nella storia: decide il gioco</string>
+    <string name="opt_music_volume">Volume della musica</string>
+    <string name="opt_music_volume_hint">La musica del gioco, dal silenzio fino al doppio</string>
+    <string name="opt_effects_volume">Volume degli effetti sonori</string>
+    <string name="opt_effects_volume_hint">Tutto tranne la musica: passi, spade, voci, il mare e il vento</string>
+    <string name="opt_volume_off">Spento</string>
     <string name="opt_gamepad_sounds">Suoni del GamePad</string>
     <string name="opt_gamepad_sounds_hint">I suoni che la Wii U riproduce solo dall\'altoparlante del GamePad: i suoi menu, il cambio di oggetti, il salvataggio; anche i suoni del menu delle opzioni</string>
     <string name="opt_l_drc_pages">L gira la pagina del GamePad</string>
@@ -1256,6 +1277,7 @@
     <string name="perf_settings">Impostazioni (risoluzione, effetti, driver GPU)</string>
     <string name="perf_move_hint">Trascina per spostare · tocca altrove quando hai finito</string>
     <string name="start_last_loading">Caricamento dell\'ultima sessione…</string>
+    <string name="start_last_unusable">Impossibile caricare l\'ultima sessione (salvata con un\'altra versione del gioco o dell\'app).</string>
     <string name="quit_saving">Salvataggio dell\'ultima sessione…</string>
     <string name="opt_ok">OK</string>
     <string name="bench_offer_title">Trova le impostazioni migliori</string>

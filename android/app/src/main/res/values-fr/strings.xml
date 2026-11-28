@@ -306,6 +306,22 @@
     <string name="opt_mod_leaf_lift_height_hint">De combien chaque coup de feuille fait monter Link ; 100 % correspond à peu près à sa taille</string>
     <string name="opt_mod_direct_camera">Caméra directe au stick droit</string>
     <string name="opt_mod_direct_camera_hint">Sans lissage : la caméra suit le stick immédiatement</string>
+    <string name="opt_cam_stick_pitch">Stick droit haut et bas</string>
+    <string name="opt_cam_stick_pitch_hint">Zoom : plus près et plus bas, comme dans le jeu. Regarder : la caméra s\'incline vers le haut et le bas, à la même distance</string>
+    <string-array name="cam_stick_pitch_modes">
+        <item>Zoom (original)</item>
+        <item>Regarder en haut et en bas</item>
+    </string-array>
+    <string name="opt_aim_left_stick">Visée à la première personne</string>
+    <string name="opt_aim_left_stick_hint">Le stick qui vise à la première personne, avec l\'arc, le grappin, le boomerang, la longue-vue et la boîte à images. Stick gauche : comme sur GameCube, le stick droit fait marcher et zoomer</string>
+    <string-array name="aim_stick_modes">
+        <item>Stick droit (HD)</item>
+        <item>Stick gauche (classique)</item>
+    </string-array>
+    <string name="opt_slow_walk">Marcher lentement (maintenir)</string>
+    <string name="opt_slow_walk_hint">Maintenez son bouton de manette : Link marche lentement, pour les corniches étroites</string>
+    <string name="opt_slow_walk_share">Vitesse de marche</string>
+    <string name="opt_slow_walk_share_hint">Jusqu\'où va le stick gauche tant qu\'il est maintenu</string>
     <string name="opt_mod_fast_scenes">Changements de scène rapides</string>
     <string name="opt_mod_ff_cutscenes">Avance rapide des cinématiques</string>
     <string name="opt_mod_ff_dialogues">Avance rapide des dialogues</string>
@@ -354,6 +370,11 @@
     <string name="postbox_ask_no">Non</string>
     <string name="opt_link_clothes">Tenue de Link</string>
     <string name="opt_link_clothes_hint">La tenue de héros ou ses vêtements de tous les jours (le t-shirt au homard) à tout moment ; un changement se fait dans un nuage de fumée. Comme dans l\'histoire : le jeu décide</string>
+    <string name="opt_music_volume">Volume de la musique</string>
+    <string name="opt_music_volume_hint">La musique du jeu, du silence jusqu\'au double</string>
+    <string name="opt_effects_volume">Volume des effets sonores</string>
+    <string name="opt_effects_volume_hint">Tout sauf la musique : pas, épées, voix, la mer et le vent</string>
+    <string name="opt_volume_off">Coupé</string>
     <string name="opt_gamepad_sounds">Sons du GamePad</string>
     <string name="opt_gamepad_sounds_hint">Les sons que la Wii U joue sur le seul haut-parleur du GamePad : ses menus, le changement d\'objets, la sauvegarde ; aussi les sons du menu des options</string>
     <string name="opt_l_drc_pages">L tourne la page du GamePad</string>
@@ -1256,6 +1277,7 @@
     <string name="perf_settings">Réglages (résolution, effets, pilote GPU)</string>
     <string name="perf_move_hint">Faites glisser pour déplacer · touchez ailleurs pour finir</string>
     <string name="start_last_loading">Chargement de la dernière session…</string>
+    <string name="start_last_unusable">Impossible de charger la dernière session (enregistrée avec une autre version du jeu ou de l\'appli).</string>
     <string name="quit_saving">Enregistrement de la dernière session…</string>
     <string name="opt_ok">OK</string>
     <string name="bench_offer_title">Trouver les meilleurs réglages</string>

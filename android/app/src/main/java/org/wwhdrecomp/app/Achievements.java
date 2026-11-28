@@ -50,7 +50,7 @@ final class Achievements {
 
     // dSv_save_c offsets (GameProgress has the same)
     private static final int MAX_LIFE = 0x00, WALLET = 0x12, MAX_MAGIC = 0x13, ITEM = 0x3C, GOT_ITEMS = 0x51;
-    private static final int ARROW_MAX = 0x6F, BOMB_MAX = 0x70, COLLECTS = 0xB4, TACT = 0xBD, TRIFORCE = 0xBE, PEARLS = 0xBF;
+    private static final int ARROW_MAX = 0x6F, BOMB_MAX = 0x70, BAG_RESERVE = 0x76 + 0x10, GET_RESERVE = 0x90, COLLECTS = 0xB4, TACT = 0xBD, TRIFORCE = 0xBE, PEARLS = 0xBF;
     private static final int MAP = 0xC4, FMAP = MAP + 0x40, INFO = 0x148, STAGES = 0x380, STAGE_SIZE = 0x24;
     private static final int EVENTS = 0x624, STAGE_COPY = 0x778, STAGE_NO = 0x79C, TIMER = 0x7A0;
     static final int FILE_NO = 0x7B0;  // (PlayerModels too)
@@ -95,6 +95,15 @@ final class Achievements {
         boolean event(int flag) { return (u8(EVENTS + (flag >> 8)) & (flag & 0xFF)) == (flag & 0xFF); }
 
         int register(int b) { return u8(EVENTS + b); }
+
+        // the bag's letters and the like (dSv_player_bag_item_c mReserve[8], items 0x8C..): got once (dSv_player_get_bag_item_c
+        // mReserveFlags, a big-endian u32, bit item - 0x8C) and in the bag now (upstream #650)
+        boolean gotReserve(int no) { return ((u32(GET_RESERVE) >> no) & 1) != 0; }
+
+        boolean bagReserve(int item) {
+            for (int i = 0; i < 8; i++) if (u8(BAG_RESERVE + i) == item) return true;
+            return false;
+        }
 
         boolean item(int slot) { return u8(ITEM + slot) != 0xFF; }
 
@@ -360,7 +369,9 @@ final class Achievements {
             own("joy_pendant", QUESTS, 3, HEART, R.string.ach_t_joy_pendant, R.string.ach_d_joy_pendant, s -> s.register(0xC0) != 0),
             own("lenzo", QUESTS, 5, GameIcons.itemTexture(0x23), R.string.ach_t_lenzo, R.string.ach_d_lenzo, s -> s.register(0xC4) >= 6),
             own("anton_linda", QUESTS, 5, HEART, R.string.ach_t_anton_linda, R.string.ach_d_anton_linda, s -> s.event(0x2280)),
-            own("maggie_moe", QUESTS, 5, HEART, R.string.ach_t_maggie_moe, R.string.ach_d_maggie_moe, s -> (s.register(0xAC) & 3) == 3),
+            own("maggie_moe", QUESTS, 5, HEART, R.string.ach_t_maggie_moe, R.string.ach_d_maggie_moe, s -> s.gotReserve(0xF) && !s.bagReserve(0x9B)),
+            // Maggie: Moblin's Letter (0x9B, reserve bit 0xF) got and no longer in the bag = handed to her (it leaves the bag at
+            // the end of her thanks, right before her Piece of Heart). Not register 0xAC & 3: that is the Note to Mom's reply (upstream #650)
             own("lighthouse", QUESTS, 5, HEART, R.string.ach_t_lighthouse, R.string.ach_d_lighthouse, WINDFALL, s -> s.event(0x1B20)),
             own("potions", QUESTS, 5, GameIcons.itemTexture(0x53), R.string.ach_t_potions, R.string.ach_d_potions, s -> s.event(0x0D06)),
             own("letter_sorting", QUESTS, 5, HEART, R.string.ach_t_letter_sorting, R.string.ach_d_letter_sorting, DRAGON_ROOST, s -> s.event(0x2702)),

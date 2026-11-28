@@ -1748,12 +1748,19 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                     h.postDelayed(() -> prefs.edit().putBoolean("start_last_trying", false).apply(), 20000);
                     return;
                 }
+                // a last session this game can't load (another game executable or app build): said, and the
+                // picker in its place (before: the game just started, nothing said)
+                boolean lastUnusable = startMode() == START_LAST && last[0].equals("1") && !last[1].equals("1");
+                if (lastUnusable) {
+                    android.util.Log.i("wwhd", "[savestate] last session not loadable by this game: picker instead");
+                    android.widget.Toast.makeText(MainActivity.this, R.string.start_last_unusable, android.widget.Toast.LENGTH_LONG).show();
+                }
                 boolean any = false;
                 for (int slot : usedStateSlots(playDir())) {
                     String[] info = Native.saveSlotInfo(slot);
                     any |= info[0].equals("1") && info[1].equals("1");
                 }
-                boolean picker = startMode() == START_STATES || lastFailed;
+                boolean picker = startMode() == START_STATES || lastFailed || lastUnusable;
                 if (any && picker && !isFinishing()) new OptionsMenu(MainActivity.this, true).show();
                 else Native.setStartHold(false);
             }
@@ -1785,6 +1792,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         if (prefs.contains("pro_controller")) prefs.edit().remove("pro_controller").apply();
         Native.setOption("invert_camera_y", prefs.getInt("invert_camera_y_mode", 0));
         Native.setOption("steer_mode", prefs.getInt("steer_mode", 0));
+        Native.setOption("cam_stick_pitch", prefs.getBoolean("cam_stick_pitch", false) ? 1 : 0);
+        Native.setOption("aim_left_stick", prefs.getBoolean("aim_left_stick", false) ? 1 : 0);
         Native.setOption("steer_swing", prefs.getBoolean("steer_swing", false) ? 1 : 0);
         Native.setOption("steer_swing_delay", prefs.getInt("steer_swing_delay", 1000));
         Native.setOption("steer_resync", prefs.getInt("steer_resync", 1));
@@ -1812,6 +1821,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         Native.setOption("postbox_mail", prefs.getBoolean("postbox_mail", true) ? 1 : 0);
         Native.setOption("postbox_same_day", prefs.getBoolean("postbox_same_day", false) ? 1 : 0);
         Native.setOption("gamepad_sounds", prefs.getBoolean("gamepad_sounds", true) ? 1 : 0);
+        Native.setOption("music_volume", prefs.getInt("music_volume", 100));
+        Native.setOption("effects_volume", prefs.getInt("effects_volume", 100));
         Native.setOption("mod_swim_speed", prefs.getInt("mod_swim_speed", 100));
         Native.setOption("mod_run_mode", moveMode("mod_run"));
         Native.setOption("mod_swim_mode", moveMode("mod_swim"));
@@ -2264,6 +2275,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         // a controller's ZL held with ZL locks every enemy: let go for a moment for each new lock (ControlsView.relockEnemy)
         controls.setPadZl((padRaw & Native.ZL) != 0);
         int b = (touchB | (padRaw & ~controls.padZlMask())) & ~Native.MINUS;
+        final boolean slowHeld = (b & Native.SLOW) != 0;  // slow walk's own input (below; never the game's)
+        b &= ~Native.SLOW;
         // an item button on d-pad down (InputMapper.setExtraItem) only in play: elsewhere it is d-pad down
         int downItem = mapper.downItemBits();
         if (downItem != 0 && !padInPlay()) b &= ~downItem;
@@ -2332,6 +2345,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         float rx = pick(controls.stickX(1), mapper.rx, mapper.keyRX(), padHost != null ? padAxis(padHost.rx) : 0);
         float ry = pick(controls.stickY(1), mapper.ry, mapper.keyRY(), padHost != null ? padAxis(padHost.ry) : 0);
         if (mapper.keyLX() != 0 && mapper.keyLY() != 0) { lx *= 0.7071f; ly *= 0.7071f; }
+        if (slowHeld && prefs.getBoolean("slow_walk", false)) {  // slow walk held: the left stick reaches only its share
+            float k = prefs.getInt("slow_walk_share", 30) / 100f;
+            lx *= k;
+            ly *= k;
+        }
         if (controls.conductPads()) {  // conducting by the note pads: the time pad is the stick, the note pad the C stick (ControlsView)
             int beat = controls.conductTime(), dir = controls.conductNote();
             lx = pick(beat == 4 ? -1 : beat == 6 ? 1 : 0, mapper.lx, mapper.keyLX());
@@ -3925,6 +3943,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     // Game > Hit freezes: the game's short stops on hits, by kind (mods::HitStop bits: hits, strong hits, defeats, bosses,
     // signposts), the kinds switched off ("hit_stop_off"; an earlier build's single switch "mod_no_hit_stop": all of them)
     static final int HIT_STOP_KINDS = 5;
+    static final int VOLUME_MAX = 200;  // Music / Sound effects volume, percent (above 100: louder than the game)
     int hitStopOff() {
         return prefs.getInt("hit_stop_off", prefs.getBoolean("mod_no_hit_stop", false) ? (1 << HIT_STOP_KINDS) - 1 : 0);
     }
@@ -3934,6 +3953,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     static final int[] CAMERA_SPEEDS = {50, 100, 150, 200};
+    static final int[] SLOW_WALK_SHARES = {10, 20, 30, 40, 50, 60, 70, 80, 90};  // Controls > Slow walk: the stick's reach, percent
     static final int[] RUN_SPEEDS = {100, 125, 150, 200, 250, 300, 400};  // 100: off
     static final int[] SWING_DELAYS = {500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000};  // camera swing wait, ms
     static final int[] MOON_RISE_SPEEDS = {50, 75, 100, 150, 200, 300};  // moon jump rise, percent

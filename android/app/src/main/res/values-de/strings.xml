@@ -306,6 +306,22 @@
     <string name="opt_mod_leaf_lift_height_hint">Wie weit jedes Wedeln Link anhebt; 100 % ist etwa seine eigene Größe</string>
     <string name="opt_mod_direct_camera">Direkte Kamera am rechten Stick</string>
     <string name="opt_mod_direct_camera_hint">Ohne Nachlauf: Die Kamera folgt dem Stick sofort</string>
+    <string name="opt_cam_stick_pitch">Rechter Stick hoch und runter</string>
+    <string name="opt_cam_stick_pitch_hint">Zoom: näher und tiefer, wie im Spiel. Schauen: die Kamera neigt sich hoch und runter, im gleichen Abstand</string>
+    <string-array name="cam_stick_pitch_modes">
+        <item>Zoom (Original)</item>
+        <item>Hoch und runter schauen</item>
+    </string-array>
+    <string name="opt_aim_left_stick">Zielen aus der Ich-Sicht</string>
+    <string name="opt_aim_left_stick_hint">Welcher Stick in der Ich-Sicht zielt, mit Bogen, Enterhaken, Bumerang, Fernrohr und Bildbox. Linker Stick: wie auf dem GameCube, der rechte Stick läuft und zoomt</string>
+    <string-array name="aim_stick_modes">
+        <item>Rechter Stick (HD)</item>
+        <item>Linker Stick (klassisch)</item>
+    </string-array>
+    <string name="opt_slow_walk">Langsam gehen (halten)</string>
+    <string name="opt_slow_walk_hint">Seine Controller-Taste halten: Link geht langsam, für schmale Simse</string>
+    <string name="opt_slow_walk_share">Gehtempo</string>
+    <string name="opt_slow_walk_share_hint">Wie weit der linke Stick reicht, solange sie gehalten wird</string>
     <string name="opt_mod_fast_scenes">Schnelle Szenenwechsel</string>
     <string name="opt_mod_ff_cutscenes">Zwischensequenzen vorspulen</string>
     <string name="opt_mod_ff_dialogues">Dialoge vorspulen</string>
@@ -354,6 +370,11 @@
     <string name="postbox_ask_no">Nein</string>
     <string name="opt_link_clothes">Links Kleidung</string>
     <string name="opt_link_clothes_hint">Heldenkleidung oder seine Alltagskleidung (das Hummer-Shirt) jederzeit; ein Wechsel zeigt sich als Rauchwolke. Wie in der Geschichte: das Spiel entscheidet</string>
+    <string name="opt_music_volume">Musik-Lautstärke</string>
+    <string name="opt_music_volume_hint">Die Musik des Spiels, von stumm bis doppelt so laut</string>
+    <string name="opt_effects_volume">Lautstärke der Geräusche</string>
+    <string name="opt_effects_volume_hint">Alles außer der Musik: Schritte, Schwerter, Stimmen, das Meer und der Wind</string>
+    <string name="opt_volume_off">Aus</string>
     <string name="opt_gamepad_sounds">GamePad-Töne</string>
     <string name="opt_gamepad_sounds_hint">Töne, die die Wii U nur über den Lautsprecher des GamePads spielt: seine Menüs, Items wechseln, Speichern; auch die Töne des Optionsmenüs</string>
     <string name="opt_l_drc_pages">L blättert das GamePad um</string>
@@ -1256,6 +1277,7 @@
     <string name="perf_settings">Einstellungen (Auflösung, Effekte, GPU-Treiber)</string>
     <string name="perf_move_hint">Ziehen zum Verschieben · danach woanders tippen</string>
     <string name="start_last_loading">Letzte Sitzung wird geladen…</string>
+    <string name="start_last_unusable">Die letzte Sitzung lässt sich nicht laden (mit einer anderen Spiel- oder App-Version gespeichert).</string>
     <string name="quit_saving">Letzte Sitzung wird gespeichert…</string>
     <string name="opt_ok">OK</string>
     <string name="bench_offer_title">Beste Einstellungen finden</string>

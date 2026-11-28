@@ -306,6 +306,22 @@
     <string name="opt_mod_leaf_lift_height_hint">1回あおぐごとにリンクが上がる高さ。100%でほぼリンクの背丈です</string>
     <string name="opt_mod_direct_camera">右スティックのダイレクトカメラ</string>
     <string name="opt_mod_direct_camera_hint">なめらかにせず、カメラがすぐにスティックに従います</string>
+    <string name="opt_cam_stick_pitch">右スティックの上下</string>
+    <string name="opt_cam_stick_pitch_hint">ズーム：ゲームどおり近く低く。見る：同じ距離のままカメラが上下に傾く</string>
+    <string-array name="cam_stick_pitch_modes">
+        <item>ズーム（オリジナル）</item>
+        <item>上下を見る</item>
+    </string-array>
+    <string name="opt_aim_left_stick">主観視点のねらい</string>
+    <string name="opt_aim_left_stick_hint">主観視点、弓・フックショット・ブーメラン・望遠鏡・写し絵の箱でねらうスティック。左スティック：ゲームキューブと同じく、右スティックで歩きとズーム</string>
+    <string-array name="aim_stick_modes">
+        <item>右スティック（HD）</item>
+        <item>左スティック（クラシック）</item>
+    </string-array>
+    <string name="opt_slow_walk">ゆっくり歩く（長押し）</string>
+    <string name="opt_slow_walk_hint">コントローラーのボタンを押している間、リンクがゆっくり歩く。細い足場に</string>
+    <string name="opt_slow_walk_share">歩く速さ</string>
+    <string name="opt_slow_walk_share_hint">押している間に左スティックが届く範囲</string>
     <string name="opt_mod_fast_scenes">場面切り替えを速く</string>
     <string name="opt_mod_ff_cutscenes">イベントシーンを早送り</string>
     <string name="opt_mod_ff_dialogues">会話を早送り</string>
@@ -354,6 +370,11 @@
     <string name="postbox_ask_no">いいえ</string>
     <string name="opt_link_clothes">リンクの服</string>
     <string name="opt_link_clothes_hint">勇者の服か普段着(エビのシャツ)をいつでも選べます。着替えるとけむりが出ます。ストーリーどおり:ゲームが決めます</string>
+    <string name="opt_music_volume">BGMの音量</string>
+    <string name="opt_music_volume_hint">ゲームの音楽：無音から2倍の大きさまで</string>
+    <string name="opt_effects_volume">効果音の音量</string>
+    <string name="opt_effects_volume_hint">音楽以外のすべて：足音、剣、声、海と風</string>
+    <string name="opt_volume_off">オフ</string>
     <string name="opt_gamepad_sounds">Wii U GamePadの音</string>
     <string name="opt_gamepad_sounds_hint">Wii UがGamePadのスピーカーだけで鳴らす音:メニュー、アイテムの切り替え、セーブ。オプションメニューの音も</string>
     <string name="opt_l_drc_pages">LでGamePadのページ切り替え</string>
@@ -1255,6 +1276,7 @@
     <string name="perf_settings">設定（解像度、効果、GPUドライバー）</string>
     <string name="perf_move_hint">ドラッグで移動 · 終わったら別の場所をタップ</string>
     <string name="start_last_loading">前回のセッションを読み込み中…</string>
+    <string name="start_last_unusable">前回のセッションを読み込めません（別のバージョンのゲームまたはアプリで保存されています）。</string>
     <string name="quit_saving">前回のセッションを保存中…</string>
     <string name="opt_ok">OK</string>
     <string name="bench_offer_title">最適な設定を探す</string>

@@ -312,6 +312,10 @@ Controls › **Camera**:
   *Normal camera only* gives "up looks down" in every view. Conducting the Wind Waker is never flipped.
 - **Direct right-stick camera** (from the original project): no easing, the camera follows the stick
   at once; **Direct camera speed** 0.5× to 2×. On the boat it now turns as fast as on foot.
+- **Right stick up and down**: *Zoom* (original: up and down move the camera nearer and farther) or
+  *Look up and down* (the camera tilts at the same distance).
+- **First-person aiming**: *Right stick* (HD) or *Left stick* (classic): which stick looks around in
+  first person and while aiming an item.
 - **First person on the mouse wheel**: a mouse wheel switches to first person (R3 is the game's own
   first person look either way).
 - **Walking direction**: what happens to Link's direction when the camera turns while you walk.
@@ -613,7 +617,7 @@ Defaults in brackets.
 
 **Game**: Game language · Menu language (English) · Quick doors · Fast scene changes · Fast forward cutscenes · Fast forward
 dialogues · Hold to go on in talks (on), Fast forward while held (off) · Album pages (off) · Picto subjects (on) · Mail pictos at postboxes (on), Same day delivery
-(off) · Link's clothes (As in the story) · GamePad sounds (on) · Skip the title screen (off) · Game progress (Percent on screen
+(off) · Link's clothes (As in the story) · Music volume (100 %) · Sound effects volume (100 %) · GamePad sounds (on) · Skip the title screen (off) · Game progress (Percent on screen
 (off), Show, Map) · Achievements (Pop-up on screen (on), Link holds it up (on), Jingle (on), Jingle volume (70 %),
 Earn with cheats (off), Pop-ups in every save game, Reset) · **Songs**: Replay conducted songs (off), Sing the songs (off), Mic button (on), Play
 buttons in the song list (on), Play button in song scenes (on)

@@ -21,14 +21,14 @@ final class InputMapper {
     // an item button taken off for a jump), then the same for our own inputs (OWN_JUMP, OWN_MOON)
     static final int[] WIIU = {Native.A, Native.B, Native.X, Native.Y, Native.L, Native.R, Native.ZL, Native.ZR,
             Native.MINUS, Native.PLUS, Native.STICK_L, Native.STICK_R, Native.UP, Native.DOWN, Native.LEFT, Native.RIGHT,
-            Native.JUMP, Native.MOON};
-    static final int OWN_JUMP = 16, OWN_MOON = 17, WIIU_COUNT = 16;
+            Native.JUMP, Native.MOON, Native.SLOW};
+    static final int OWN_JUMP = 16, OWN_MOON = 17, OWN_SLOW = 18, WIIU_COUNT = 16;
     static final int[] DEFAULT_MAP = {KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_Y,
             KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_L2,
             KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_START,
             KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR, KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
-            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_L1};
+            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_L1, 0};  // (slow walk: on no button until chosen)
     final int[] map = DEFAULT_MAP.clone();
     // the controller's printed letters (ControllerSetup asks for them, pad_letters@<descriptor>): the key codes of the
     // buttons printed A, B, X, Y; null: not known (the names then by position, as on the Wii U). Some controllers
@@ -154,7 +154,7 @@ final class InputMapper {
     void loadMap(String s) {
         System.arraycopy(DEFAULT_MAP, 0, map, 0, map.length);
         String[] f = s == null ? new String[0] : s.split(",");
-        if (f.length == map.length || f.length == WIIU_COUNT) {
+        if (f.length <= map.length && (f.length == WIIU_COUNT || f.length >= OWN_MOON + 1)) {  // (older: without slow walk)
             try {
                 for (int i = 0; i < f.length; i++) map[i] = Integer.parseInt(f[i].trim());
             } catch (NumberFormatException e) {
@@ -216,7 +216,7 @@ final class InputMapper {
         return 0;
     }
 
-    /** our input i (OWN_JUMP / OWN_MOON) goes to controller button `code`: the Wii U buttons there in play move to
+    /** our input i (OWN_JUMP / OWN_MOON / OWN_SLOW) goes to controller button `code`: the Wii U buttons there in play move to
      *  moveTarget (its free ones come over), or with `remove` press nothing any more */
     void assignOwn(int i, int code, boolean remove) {
         java.util.List<Integer> moving = clashes(code);

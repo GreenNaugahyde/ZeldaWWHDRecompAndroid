@@ -1541,11 +1541,26 @@ final class OptionsMenu extends Dialog {
             a.prefs.edit().putInt("link_clothes", i).apply();
             clothesChoice = i;  // (applied once the menu is closed: the game runs behind it, the puff would go unseen)
         });
+        volumeRow(R.string.opt_music_volume, R.string.opt_music_volume_hint, "music_volume");
+        volumeRow(R.string.opt_effects_volume, R.string.opt_effects_volume_hint, "effects_volume");
         toggle(R.string.opt_gamepad_sounds, R.string.opt_gamepad_sounds_hint, a.prefs.getBoolean("gamepad_sounds", true), on -> {
             a.prefs.edit().putBoolean("gamepad_sounds", on).apply();
             Native.setOption("gamepad_sounds", on ? 1 : 0);
         });
         submenu(R.string.opt_page_songs, R.string.opt_page_songs_hint, "", () -> openPage(this::songsPage));
+    }
+
+    // Music / Sound effects volume (runtime sound_volume.cpp, issue #81): 0 to MainActivity.VOLUME_MAX % in 10 % steps,
+    // stopping at the ends; applied at once (the game runs behind the menu)
+    private void volumeRow(int label, int hint, String pref) {
+        String[] vols = new String[MainActivity.VOLUME_MAX / 10 + 1];
+        for (int i = 0; i < vols.length; i++) vols[i] = i == 0 ? a.getString(R.string.opt_volume_off) : i * 10 + " %";
+        int cur = a.prefs.getInt(pref, 100) / 10;
+        choice(label, hint, vols, cur, i -> {
+            if (Math.abs(i - cur) > 1) return;  // (the row's wrap from one end to the other)
+            a.prefs.edit().putInt(pref, i * 10).apply();
+            Native.setOption(pref, i * 10);
+        });
     }
 
     // ------------------------------------------------------------------ Game > Randomizer (Randomizer, RandoNative)
@@ -3361,6 +3376,23 @@ final class OptionsMenu extends Dialog {
             toggle(R.string.opt_mod_jump_noauto, R.string.opt_mod_jump_noauto_hint, a.prefs.getBoolean("mod_jump_noauto", false),
                     on -> a.setMod("mod_jump_noauto", on));
         }
+        // slow walk: held on its controller button, the left stick reaches only this share (MainActivity.pushInput;
+        // upstream #626). A controller's way to walk slowly on narrow ledges; the touch stick does it by itself
+        boolean slow = a.prefs.getBoolean("slow_walk", false);
+        toggle(R.string.opt_slow_walk, R.string.opt_slow_walk_hint, slow, on -> {
+            a.prefs.edit().putBoolean("slow_walk", on).apply();
+            fill();
+        });
+        if (slow) {
+            indentNext = true;
+            ownButtonRow(InputMapper.OWN_SLOW);
+            String[] shares = new String[MainActivity.SLOW_WALK_SHARES.length];
+            for (int k = 0; k < shares.length; k++) shares[k] = MainActivity.SLOW_WALK_SHARES[k] + "%";
+            int cur = java.util.Arrays.binarySearch(MainActivity.SLOW_WALK_SHARES, a.prefs.getInt("slow_walk_share", 30));
+            indentNext = true;
+            choice(R.string.opt_slow_walk_share, R.string.opt_slow_walk_share_hint, shares, Math.max(cur, 0),
+                    k -> a.prefs.edit().putInt("slow_walk_share", MainActivity.SLOW_WALK_SHARES[k]).apply());
+        }
         // the moon jump (hold L), and while it's on its rise and flight speed (percent of the tested values),
         // no fall damage and the lift-off poses
         boolean moon = a.prefs.getBoolean("cheat_moon_jump", false);
@@ -4341,6 +4373,18 @@ final class OptionsMenu extends Dialog {
         pageTitle(R.string.opt_page_camera);
         choice(R.string.opt_invert_camera_y, R.string.opt_invert_camera_y_hint, a.getResources().getStringArray(R.array.invert_camera_y_modes),
                a.prefs.getInt("invert_camera_y_mode", 0), a::setInvertCameraY);
+        // right stick up/down: the game's zoom, or looking up and down at the same distance (upstream #661)
+        choice(R.string.opt_cam_stick_pitch, R.string.opt_cam_stick_pitch_hint, a.getResources().getStringArray(R.array.cam_stick_pitch_modes),
+               a.prefs.getBoolean("cam_stick_pitch", false) ? 1 : 0, k -> {
+                   a.prefs.edit().putBoolean("cam_stick_pitch", k == 1).apply();
+                   Native.setOption("cam_stick_pitch", k);
+               });
+        // first-person aiming: the right stick (HD) or the left one (GameCube) (upstream #666)
+        choice(R.string.opt_aim_left_stick, R.string.opt_aim_left_stick_hint, a.getResources().getStringArray(R.array.aim_stick_modes),
+               a.prefs.getBoolean("aim_left_stick", false) ? 1 : 0, k -> {
+                   a.prefs.edit().putBoolean("aim_left_stick", k == 1).apply();
+                   Native.setOption("aim_left_stick", k);
+               });
         modToggle(0, R.string.opt_mod_direct_camera, R.string.opt_mod_direct_camera_hint);
         String[] camSpeeds = new String[MainActivity.CAMERA_SPEEDS.length];
         int camCur = 1;
@@ -4670,6 +4714,7 @@ final class OptionsMenu extends Dialog {
         String[] n = java.util.Arrays.copyOf(wiiu, InputMapper.WIIU.length);
         n[InputMapper.OWN_JUMP] = a.getString(R.string.opt_mod_jump);
         n[InputMapper.OWN_MOON] = a.getString(R.string.cheat_moon_jump);
+        n[InputMapper.OWN_SLOW] = a.getString(R.string.opt_slow_walk);
         return n;
     }
 

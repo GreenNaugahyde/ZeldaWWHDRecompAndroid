@@ -311,6 +311,22 @@
     <string name="opt_mod_leaf_lift_height_hint">How far each wave lifts Link; 100% is about his own height</string>
     <string name="opt_mod_direct_camera">Direct right-stick camera</string>
     <string name="opt_mod_direct_camera_hint">No easing: the camera follows the stick at once</string>
+    <string name="opt_cam_stick_pitch">Right stick up and down</string>
+    <string name="opt_cam_stick_pitch_hint">Zoom: closer and lower, as in the game. Look: the camera tilts up and down at the same distance</string>
+    <string-array name="cam_stick_pitch_modes">
+        <item>Zoom (original)</item>
+        <item>Look up and down</item>
+    </string-array>
+    <string name="opt_aim_left_stick">First-person aiming</string>
+    <string name="opt_aim_left_stick_hint">Which stick aims in first person, with the bow, hookshot, boomerang, telescope and Picto Box. Left stick: as on the GameCube, the right stick walks and zooms</string>
+    <string-array name="aim_stick_modes">
+        <item>Right stick (HD)</item>
+        <item>Left stick (classic)</item>
+    </string-array>
+    <string name="opt_slow_walk">Slow walk (hold)</string>
+    <string name="opt_slow_walk_hint">Hold its controller button: Link walks slowly, for narrow ledges</string>
+    <string name="opt_slow_walk_share">Walking speed</string>
+    <string name="opt_slow_walk_share_hint">How far the left stick reaches while it is held</string>
     <string name="opt_mod_fast_scenes">Fast scene changes</string>
     <string name="opt_mod_ff_cutscenes">Fast forward cutscenes</string>
     <string name="opt_mod_ff_dialogues">Fast forward dialogues</string>
@@ -359,6 +375,11 @@
     <string name="postbox_ask_no">No</string>
     <string name="opt_link_clothes">Link\'s clothes</string>
     <string name="opt_link_clothes_hint">Hero\'s clothes or his casual clothes (the lobster shirt) at any time; a change shows as a puff of smoke. As in the story: the game decides</string>
+    <string name="opt_music_volume">Music volume</string>
+    <string name="opt_music_volume_hint">The game\'s music, from silent to twice as loud</string>
+    <string name="opt_effects_volume">Sound effects volume</string>
+    <string name="opt_effects_volume_hint">Everything that isn\'t music: steps, swords, voices, the sea and the wind</string>
+    <string name="opt_volume_off">Off</string>
     <string name="opt_gamepad_sounds">GamePad sounds</string>
     <string name="opt_gamepad_sounds_hint">Sounds the Wii U plays on the GamePad speaker alone: its menus, switching items, saving; also the options menu\'s sounds</string>
     <string name="opt_l_drc_pages">L turns the GamePad page</string>
@@ -1269,6 +1290,7 @@ If the picker doesn\'t show your files, put them directly into Download and open
     <string name="perf_settings">Settings (resolution, effects, GPU driver)</string>
     <string name="perf_move_hint">Drag to move · tap elsewhere when done</string>
     <string name="start_last_loading">Loading the last session…</string>
+    <string name="start_last_unusable">The last session can\'t be loaded (saved with another game or app version).</string>
     <string name="quit_saving">Saving the last session…</string>
     <string name="opt_ok">OK</string>
     <string name="bench_offer_title">Find the best settings</string>

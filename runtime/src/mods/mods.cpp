@@ -75,6 +75,11 @@ void note(const char* what, bool on) { LOG("[mods] %s %s", what, on ? "on" : "of
 }  // namespace
 
 bool direct_camera() { return g_direct.load(std::memory_order_relaxed); }
+namespace { std::atomic<bool> g_stick_pitch{env_f("WWHD_CAM_STICK_PITCH", 0) != 0}, g_aim_left{env_f("WWHD_AIM_LEFT_STICK", 0) != 0}; }
+bool camera_stick_pitch() { return g_stick_pitch.load(std::memory_order_relaxed); }
+void set_camera_stick_pitch(bool look) { g_stick_pitch = look; note("right stick up/down looks (no zoom)", look); }
+bool aim_left_stick() { return g_aim_left.load(std::memory_order_relaxed); }
+void set_aim_left_stick(bool left) { g_aim_left = left; note("first-person aiming with the left stick", left); }
 void set_direct_camera(bool on) { g_direct = on; note("direct right-stick camera", on); }
 float camera_speed() { return g_speed.load(std::memory_order_relaxed); }
 void set_camera_speed(float s) {

@@ -20,6 +20,13 @@ namespace mods {
 // ---- switches (menu + env) ----
 bool direct_camera();
 void set_direct_camera(bool on);
+// Right stick up/down: false zoom (the game's), true look up and down at the same distance (camera.cpp; upstream #661)
+bool camera_stick_pitch();
+void set_camera_stick_pitch(bool look);
+// First-person aiming: false right stick (HD), true left stick (classic, GameCube): the sticks swap in first person
+// and item aims (camera.cpp filter_pad; upstream #666)
+bool aim_left_stick();
+void set_aim_left_stick(bool left);
 float camera_speed();  // direct camera: multiplier of the game's own top turning speed
 void set_camera_speed(float s);
 bool mouse_camera();

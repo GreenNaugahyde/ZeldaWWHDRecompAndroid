@@ -182,6 +182,30 @@ The original project (macOS, the 60 fps modes, decompilation tools) is described
 
 ## Version history
 
+**0.9.9e**
+
+- Game › **Music volume** and **Sound effects volume**: each from Off to 200 % in 10 % steps
+  (100 % is the original game). Above 100 % loud moments are rounded off softly instead of crackling
+  (#81).
+- Controls › Camera › **Right stick up and down**: *Zoom* (original) or *Look up and down*, which
+  tilts the camera at the same distance (an idea from the original project).
+- Controls › Camera › **First-person aiming**: *Right stick* (HD) or *Left stick* (classic, as on the
+  GameCube) for first person and aiming items (an idea from the original project).
+- Mods › **Slow walk (hold)**: a controller button of your choice that makes Link
+  walk slowly while it is held (10 to 90 % of the stick, 30 % by default), for narrow ledges (an idea
+  from the original project).
+- In Link's house and other rooms that limit how far the camera looks down, the camera no longer
+  moves the wrong way when you push the stick up or down.
+- **60 fps (interpolated)**: the camera stays smooth along walls and in corners instead of dropping
+  to 30 steps a second (from the original project).
+- The moon jump cheat does nothing while Link takes damage or during events; held while falling into
+  lava it could leave the game without control (from the original project).
+- The **Love Letters** achievement now counts Moblin's Letter (from the original project).
+- **Randomizer**, European and Japanese games: the items of the pig minigame, two potion shop slots and
+  Zunari's Magic Armor no longer break the game (the Tingle Statue crash) (from the original project).
+- Saves › At start › *Load the last session*: a last session this game can't load (from another
+  version of the game) is now said, and the save state list opens in its place.
+
 **0.9.9d**
 
 - Game › **Save file pages** (on): more than three save files. A torn green strip below the files on
@@ -702,7 +726,7 @@ swap too.)
   still wait for your button), hold to go on in talks (A held on a controller, or a finger held with
   the Flexible touch controls: the talk goes on by itself up to a question, optionally fast forward),
   album pages, picto subjects, mailing pictos at postboxes (and same day delivery), Link's clothes,
-  GamePad sounds (the sounds the Wii U plays on the GamePad speaker alone: its menus, switching items,
+  music volume and sound effects volume (Off to 200 %), GamePad sounds (the sounds the Wii U plays on the GamePad speaker alone: its menus, switching items,
   saving; also used by the options menu), skipping the title screen, game progress (with its map) and achievements, and the
   **Songs** page (replay conducted songs, singing
   into the microphone, play buttons).

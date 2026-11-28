@@ -43,6 +43,7 @@
 #include <mutex>
 #include <vector>
 
+#include "hud.h"
 #include "input.h"
 #include "mods.h"
 #include "runtime.h"
@@ -216,11 +217,31 @@ void mouse_button(int button, bool down) {
     if (button == 0) g_left = down;
 }
 
+// First-person aiming: Left stick (classic) (aim_left_stick; upstream #666). As on the GameCube the left stick aims and
+// the right one walks (HD lets Link walk in first person) and zooms the telescope / Picto Box: the two sticks swap
+// while the subject camera runs (R3 look, bow, hookshot, boomerang, grappling hook, telescope, Picto Box; lock-on aims
+// run the lock-on camera and keep the left stick for moving), not in an event, the boat cannon (0x8E: its own
+// left-stick aim) or the picto album. The game's aiming speed, limits, gyro and Invert camera up/down apply unchanged
+// (the swap comes before the invert below).
+static void aim_stick_swap(input::PadState& s) {
+    static bool was = false;
+    bool on = aim_left_stick() && in_first_person() && link_proc() != 0x8E && event_mode_now() == 0 && !hud_album_screen();
+    if (on != was) {
+        was = on;
+        trace("aim stick: %s (proc %X)", on ? "left stick aims" : "sticks as the game", link_proc());
+    }
+    if (on) {
+        std::swap(s.lx, s.rx);
+        std::swap(s.ly, s.ry);
+    }
+}
+
 // end of input::read(): synthetic right stick for the mouse, R3 pulses for the wheel, left click
 void filter_pad(input::PadState& s) {
     run_input(s.buttons);  // faster running's L3 (mods.cpp), Jump anywhere's and the moon jump's inputs
     s.buttons &= ~(input::kJump | input::kMoonJump);  // (not the game's)
     stick_input(s.lx, s.ly);  // the moon jump's steering (cheats.cpp)
+    aim_stick_swap(s);
     inject_test_mouse();
     test_goto(s);
     picto_pad(s);
@@ -346,7 +367,7 @@ extern "C" void site_025104A0(Cpu* c) { manual_speed(c); }
 static bool mouse_step() { return mouse_camera() && g_synth && g_synth_step + 1 >= step(); }
 
 // f28: vertical stick rate (+1 = stick up = V decreases by [sp+0x14] degrees per step)
-extern "C" void site_0251053C(Cpu* c) {
+static void mouse_pitch_rate(Cpu* c) {
     if (!mouse_step()) return;
     float dy;
     {
@@ -359,6 +380,40 @@ extern "C" void site_0251053C(Cpu* c) {
     // mouse down (dy > 0) looks down: V grows, so f28 < 0
     if (invert_third_person()) dy = -dy;  // inverted: mouse down looks up
     c->f[28].ps0 = -dy * swipe_degrees() / per;
+}
+
+// Right stick up/down: Look up and down (Controls > Camera, camera_stick_pitch; upstream #661). manualCamera's
+// vertical rate f28 (the stick's shaped y after Invert camera up/down, or the swipe / mouse rate above) moves four
+// things together, each by its style's step: the centre height, the radius, the latitude and the field of view. That
+// is the game's zoom: up goes closer and lower, down further and higher. Look keeps only the latitude: the rate is
+// taken out of f28 here (height, radius and FOV then see the stick at rest, as when it is pushed only sideways) and
+// @02510DEC puts it into the latitude delta, -(rate x latitude step) as the game forms it. The style's latitude
+// limits, the wall check and every mode change stay the game's; only manualCamera reads f28, so first person,
+// aiming, lock-on, the boat and event cameras keep their own use of the stick.
+struct LookPitch { bool pending = false; double rate = 0, per = 0; };
+static LookPitch g_look_pitch;  // game thread only: from @0251053C to @02510DEC of the same manualCamera run
+extern "C" void site_0251053C(Cpu* c) {
+    mouse_pitch_rate(c);
+    g_look_pitch.pending = false;
+    if (!camera_stick_pitch()) return;
+    const double rate = c->f[28].ps0, per = ldf32(c->r[1] + 0x14);
+    if (rate == 0.0 || !(std::fabs(per) > 0.01)) return;  // at rest: the game's own values
+    g_look_pitch = {true, rate, per};
+    c->f[28].ps0 = 0.0;
+}
+// @02510DEC: the latitude delta f1 before limited_range_addition(f1, f2, f3). Look pitch puts its rate here; then the
+// helper's reversal of a descending range (f2 > f3: Link's house and other interior styles) is cancelled, or stick and
+// swipe up/down look the wrong way there (upstream #274). Centre height, radius, FOV, first person: untouched.
+extern "C" void site_02510DEC(Cpu* c) {
+    if (g_look_pitch.pending) {
+        g_look_pitch.pending = false;
+        c->f[1].ps0 = c->f[1].ps1 = (float)-(g_look_pitch.rate * g_look_pitch.per);
+        static uint64_t n = 0;
+        if (trace_on() && (n++ % 10) == 0)
+            trace("look pitch: rate %.3f x latitude step %.2f -> %.3f degrees (limits %.1f .. %.1f)", g_look_pitch.rate,
+                  g_look_pitch.per, c->f[1].ps0, c->f[2].ps0, c->f[3].ps0);
+    }
+    if (c->f[1].ps0 != 0.0 && c->f[2].ps0 > c->f[3].ps0) c->f[1].ps0 = c->f[1].ps1 = -c->f[1].ps0;
 }
 // V smoothing (cSAngle * f1, f1 = [sp+0x18]) and U smoothing (f1 = [sp+0x1C])
 extern "C" void site_02510EA0(Cpu* c) {

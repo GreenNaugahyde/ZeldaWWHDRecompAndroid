@@ -400,6 +400,15 @@ void moon_jump_step(Cpu* c, uint32_t link, bool before) {
     }
     if (g_flight && (g_infinite.load(std::memory_order_relaxed) & kMoonNoFall))
         st32(link + kFallStartY, ld32(link + kPosY));  // no fall height: no hard landing
+    // A damage, a demo procedure or an event: the game's own steps run on, a flight ends (upstream #616: held as he
+    // fell into lava, the jump put him into a fall out of DEMO_LAVA_DAMAGE 0xB0, whose step starts the void-out
+    // restart, and the event the lava ordered never ended: no control, no save). daPyProc ids as in the decomp:
+    // DAMAGE 0x66 .. ELEC_DAMAGE 0x6C, the demo procedures from DEMO_TOOL 0xA9 on.
+    if (const uint32_t proc = ld32(link + kCurProc);
+        event_mode_now() != 0 || (proc >= 0x66 && proc <= 0x6C) || proc >= 0xA9) {
+        g_flight = g_face_set = false;
+        return;
+    }
     const uint32_t mode = ld32(link + kModeFlg);
     if (!moon_held()) {
         if (before) g_l_was = false;

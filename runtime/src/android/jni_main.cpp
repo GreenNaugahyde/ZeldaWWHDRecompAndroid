@@ -221,6 +221,7 @@ bool gamepad_sounds();
 void set_remote_audio(int bits);
 int take_remote_audio(int stream, int16_t* out, int maxFrames);
 }
+namespace sound_volume { void set_music(int percent); void set_effects(int percent); }  // sound_volume.cpp
 
 // null if `gameDir` holds the executable this build was recompiled from, else a message
 
@@ -1059,6 +1060,8 @@ JNI_FN(void, setOption)(JNIEnv* env, jclass, jstring name, jint value) {
     }
     // gameplay mods (runtime/src/mods)
     else if (n == "mod_direct_camera") mods::set_direct_camera(value != 0);
+    else if (n == "cam_stick_pitch") mods::set_camera_stick_pitch(value != 0);  // right stick up/down: 0 zoom, 1 look
+    else if (n == "aim_left_stick") mods::set_aim_left_stick(value != 0);     // first-person aiming: 1 left stick
     else if (n == "mod_camera_speed") mods::set_camera_speed(value / 100.0f);
     else if (n == "swipe_boat") mods::set_swipe_boat(value / 100.0f);
     else if (n == "mod_first_person") mods::set_first_person_wheel(value != 0);
@@ -1087,6 +1090,8 @@ JNI_FN(void, setOption)(JNIEnv* env, jclass, jstring name, jint value) {
     else if (n == "link_clothes") mods::set_link_clothes(value);
     else if (n == "postbox_mail") mods::set_postbox_mail(value != 0);
     else if (n == "gamepad_sounds") ax::set_gamepad_sounds(value != 0);
+    else if (n == "music_volume") sound_volume::set_music(value);
+    else if (n == "effects_volume") sound_volume::set_effects(value);
     else if (n == "remote_audio") ax::set_remote_audio(value);
     else if (n == "postbox_same_day") mods::set_postbox_same_day(value != 0);
     else if (n == "postbox_present") mods::postbox_present();

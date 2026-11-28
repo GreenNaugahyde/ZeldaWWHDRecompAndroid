@@ -12,6 +12,9 @@ final class Native {
     static final int STICK_R = 0x00020000, STICK_L = 0x00040000;
     // not GamePad buttons: Jump anywhere's and the moon jump's own inputs (input.h kJump / kMoonJump; never the game's)
     static final int JUMP = 0x00100000, MOON = 0x00200000;
+    // not a GamePad button either: Controls > Slow walk's own input (held: the left stick shorter; MainActivity.pushInput,
+    // never sent to the game)
+    static final int SLOW = 0x00400000;
 
     /** Null if gameDir holds the executable this build was recompiled from, else a message. */
     static native String checkGame(String gameDir);

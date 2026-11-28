@@ -20,6 +20,7 @@
 #include "../release.h"
 #include "../runtime.h"
 #include "../savestate.h"
+#include "../sound_volume.h"
 
 namespace interp { const char* phase_name(); }
 
@@ -294,12 +295,17 @@ void process_voices() {
     memset(g_tv_bus, 0, sizeof g_tv_bus);
     memset(g_gamepad_only, 0, sizeof g_gamepad_only);
     float buf[kSamples];
+    // Music / Sound effects volume (sound_volume.cpp) for the sounds the HD player plays on AX voices itself:
+    // streams count as music, the rest (GamePad sounds, jingles from c_king.bfsar) as effects
+    const float music = sound_volume::music_gain(), effects = sound_volume::effects_gain();
     for (Voice& v : g_voices) {
         if (!v.acquired || v.state != 1) continue;
         decode(v, buf);
         apply_envelope(v, buf);
         apply_biquad(v, buf);
         apply_lpf(v, buf);
+        if (const float gain = v.type == 1 ? music : effects; gain != 1.0f)
+            for (float& s : buf) s *= gain;
         if (v.type == 0) {
             float tv = 0;
             for (int ch = 0; ch < 2; ch++) tv += v.tv[ch][0].vol / 32768.0f;
@@ -476,9 +482,20 @@ void output_frame(Cpu* c) {
     // (the TV sound elsewhere) or with GamePad sounds on, unless another device as the GamePad plays them
     const bool with_tv = !(remote & 1);
     const bool with_pad = !(remote & 2) && ((remote & 1) || g_gamepad_sounds.load(std::memory_order_relaxed));
+    // Music / Sound effects volume above 100 %: peaks bent softly under full scale (above 3/4 of it, slope 1 there)
+    // instead of cut off; at 100 % or less the samples go out as before
+    const bool boosted = sound_volume::music_gain() > 1.0f || sound_volume::effects_gain() > 1.0f;
+    auto out = [boosted](int32_t s) -> int16_t {
+        constexpr float kKnee = 24576.0f, kRoom = 32767.0f - kKnee;
+        if (boosted && (s > kKnee || s < -kKnee)) {
+            const float a = std::fabs((float)s);
+            return (int16_t)std::copysign(kKnee + kRoom * std::tanh((a - kKnee) / kRoom), (float)s);
+        }
+        return (int16_t)std::clamp(s, -32768, 32767);
+    };
     for (int i = 0; i < kSamples48; i++) {
-        pcm[i * 2] = (int16_t)std::clamp((with_tv ? lr[0][i] : 0) + (with_pad ? pad[0][i] : 0), -32768, 32767);
-        pcm[i * 2 + 1] = (int16_t)std::clamp((with_tv ? lr[1][i] : 0) + (with_pad ? pad[1][i] : 0), -32768, 32767);
+        pcm[i * 2] = out((with_tv ? lr[0][i] : 0) + (with_pad ? pad[0][i] : 0));
+        pcm[i * 2 + 1] = out((with_tv ? lr[1][i] : 0) + (with_pad ? pad[1][i] : 0));
     }
     audio::push(pcm, kSamples48);
 }
