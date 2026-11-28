@@ -811,6 +811,17 @@
     <string name="opt_onscreen_size">Taille des commandes à l\'écran</string>
     <string name="opt_packs">Packs de mods</string>
     <string name="opt_packs_hint">Packs graphiques Cemu et mods de fichiers du jeu, importés depuis des fichiers .zip, .rar et .7z</string>
+    <string name="orig_title">Jeu original</string>
+    <string name="orig_hint">Tous les mods et codes désactivés d\'un coup : le jeu comme sur Wii U. Vos choix sont gardés et reviennent d\'une touche</string>
+    <string name="orig_value_off">Comme sur Wii U</string>
+    <string name="orig_value_on">%1$d activé(s)</string>
+    <string name="orig_ask">Désactive tous les mods et codes de cet onglet, les changements du jeu de l\'onglet Jeu (portes, scènes, avance rapide, texte instantané, pauses aux coups, pages de pictos, boîte aux lettres, tenue de Link), les couleurs de Link, le butin, les modèles de joueur et les packs de mods. Commandes, caméra, graphismes et son restent tels quels.\n\nVos choix sont gardés : cette ligne les réactive.</string>
+    <string name="orig_ask_restore">Tout est comme sur Wii U. Réactiver vos mods comme avant ?</string>
+    <string name="orig_already">Rien n\'est activé : le jeu est déjà comme sur Wii U.</string>
+    <string name="orig_turn_off">Tout désactiver</string>
+    <string name="orig_restore">Réactiver</string>
+    <string name="orig_done">Tous les mods désactivés : le jeu comme sur Wii U</string>
+    <string name="orig_restored">Vos mods sont réactivés</string>
     <string name="opt_pad_hint">Manette : Select maintenu / Home : menu · L / R : onglets · croix : déplacer, changer · bouton droit : valider · bas : retour</string>
     <string name="opt_perf">Superposition des performances</string>
     <string name="opt_perf_hint">FPS, charge et températures</string>

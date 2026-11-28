@@ -182,6 +182,15 @@ The original project (macOS, the 60 fps modes, decompilation tools) is described
 
 ## Version history
 
+**0.9.9f**
+
+- Mods › **Original game** (first row): every mod and cheat off in one go, for the game as on the
+  Wii U. It turns off the Mods tab (jump anywhere, moon jump, climbing, faster moving, cheats),
+  the Game tab's changes to the game (quick and walk-through doors, fast scene changes, fast
+  forward, instant text, hit freezes, album pages, postbox, Link's clothes, the GameCube song replay),
+  Link's colours, player models and mod packs. Controls, camera, graphics and sound stay as they
+  are. What was on is kept: the same row turns it all back on (#82).
+
 **0.9.9e**
 
 - Game › **Music volume** and **Sound effects volume**: each from Off to 200 % in 10 % steps
@@ -746,7 +755,7 @@ swap too.)
     devices where the picture stutters badly otherwise), the command recording thread (a second CPU
     thread for the GPU work; "Off" can be faster on some devices such as the Snapdragon 855; applies
     after a restart), and deleting the shader cache (restarts the game as on its first start).
-- **Mods**: all off by default. Jump anywhere (its button, double jump, no automatic ledge jumps) and
+- **Mods**: all off by default; *Original game* turns everything off at once (and back on). Jump anywhere (its button, double jump, no automatic ledge jumps) and
   the moon jump (its button, rise and flight speed, no fall damage, random lift-off poses), climb any
   wall, faster running, swimming, climbing and sidling (each 1.25× up to 4×, always or with L3), the
   Deku Leaf rising with each wave.

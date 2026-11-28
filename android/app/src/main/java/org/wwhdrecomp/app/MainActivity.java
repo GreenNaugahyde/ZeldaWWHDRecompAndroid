@@ -1801,6 +1801,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         Native.setOption("render_aspect", prefs.getInt("render_aspect", 0));
         Native.setOption("view_zoom", viewZoomNow());
         Native.setOption("dyn_res_min", prefs.getInt("dyn_res_min", 0));
+        applyGameOptions();
+    }
+
+    /** the gameplay mods, cheats and the Game tab's settings to the runtime (at start; again after OriginalGame) */
+    void applyGameOptions() {
         for (String m : MODS) Native.setOption(m, prefs.getBoolean(m, false) ? 1 : 0);
         for (String c : CHEATS_INFINITE) Native.setOption(c, prefs.getBoolean(c, false) ? 1 : 0);
         Native.setOption("cheat_moon_rise", prefs.getInt("cheat_moon_rise", 100));

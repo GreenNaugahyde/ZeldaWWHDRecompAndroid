@@ -811,6 +811,17 @@
     <string name="opt_onscreen_size">Größe der Bildschirm-Steuerung</string>
     <string name="opt_packs">Mod-Pakete</string>
     <string name="opt_packs_hint">Cemu-Grafikpakete und Mods für Spieldateien, importiert aus .zip-, .rar- und .7z-Dateien</string>
+    <string name="orig_title">Originalspiel</string>
+    <string name="orig_hint">Alle Mods und Cheats auf einmal aus: das Spiel wie auf der Wii U. Deine Auswahl bleibt gespeichert und kommt mit einem Tipp zurück</string>
+    <string name="orig_value_off">Wie auf der Wii U</string>
+    <string name="orig_value_on">%1$d an</string>
+    <string name="orig_ask">Schaltet alle Mods und Cheats auf diesem Tab aus, die Änderungen am Spiel auf dem Tab Spiel (Türen, Szenen, Vorspulen, Sofort-Text, Treffer-Pausen, Picto-Seiten, Briefkasten, Links Kleidung), Links Farben, Beute, Spielermodelle und Mod-Pakete. Steuerung, Kamera, Grafik und Ton bleiben, wie sie sind.\n\nDeine Auswahl bleibt gespeichert: Diese Zeile schaltet sie wieder ein.</string>
+    <string name="orig_ask_restore">Alles ist wie auf der Wii U. Deine Mods wieder so einschalten, wie sie waren?</string>
+    <string name="orig_already">Nichts ist an: Das Spiel läuft schon wie auf der Wii U.</string>
+    <string name="orig_turn_off">Alle aus</string>
+    <string name="orig_restore">Wieder ein</string>
+    <string name="orig_done">Alle Mods aus: das Spiel wie auf der Wii U</string>
+    <string name="orig_restored">Deine Mods sind wieder an</string>
     <string name="opt_pad_hint">Controller: Select halten / Home: Menü · L / R: Tabs · Steuerkreuz: bewegen, ändern · rechte Taste: wählen · untere: zurück</string>
     <string name="opt_perf">Leistungs-Overlay</string>
     <string name="opt_perf_hint">FPS, Last und Temperaturen</string>

@@ -83,7 +83,7 @@ The menu's tabs:
 | **Saves** | save states, auto save, last session, what happens at start, import / export |
 | **Game** | language, quick doors, fast scene changes, fast forward, Songs |
 | **Graphics** | preset, best-settings test, resolution, frame rate, frame generation, and pages for resolution, picture quality, screens, performance overlay, advanced |
-| **Mods** | jump anywhere, moon jump, climbing, faster moving, cheats, mod packs |
+| **Mods** | original game (all off at once), jump anywhere, moon jump, climbing, faster moving, cheats, mod packs |
 | **Controls** | touch style, layout editor, motion controls, rumble, and the pages Touch, Item ring, Camera, Minigames & hints, Screen (HUD), Controller |
 
 ## The two touch styles: Classic and Flexible
@@ -622,7 +622,7 @@ dialogues · Hold to go on in talks (on), Fast forward while held (off) · Album
 Earn with cheats (off), Pop-ups in every save game, Reset) · **Songs**: Replay conducted songs (off), Sing the songs (off), Mic button (on), Play
 buttons in the song list (on), Play button in song scenes (on)
 
-**Mods**: Jump anywhere (Controller button, Double jump, No automatic ledge jumps) · Moon jump
+**Mods**: Original game (all off / back on) · Jump anywhere (Controller button, Double jump, No automatic ledge jumps) · Moon jump
 (Controller button, Rise speed, Flight speed, No fall damage, Random lift-off animations) · Climb any
 wall · Faster running / swimming / climbing / sidling · Deku Leaf: wave to rise (off) · Cheats · Mod packs (Per save file (off), Loading order)
 

@@ -811,6 +811,17 @@
     <string name="opt_onscreen_size">画面上の操作の大きさ</string>
     <string name="opt_packs">Modパック</string>
     <string name="opt_packs_hint">Cemuのグラフィックパックとゲームファイルのmod。.zip・.rar・.7zファイルから読み込みます</string>
+    <string name="orig_title">オリジナルのゲーム</string>
+    <string name="orig_hint">すべてのmodとチートを一度にオフ:Wii U版そのままのゲーム。選んだ設定は保存され、タップ一つで戻せます</string>
+    <string name="orig_value_off">Wii U版のまま</string>
+    <string name="orig_value_on">%1$d個オン</string>
+    <string name="orig_ask">このタブのmodとチート、ゲームタブのゲーム内容の変更(扉、シーン、早送り、テキスト即表示、ヒットストップ、写し絵のページ、ポスト、リンクの服)、リンクの色、戦利品、プレイヤーモデル、modパックをすべてオフにします。操作、カメラ、グラフィック、サウンドはそのままです。\n\n選んだ設定は保存され、この項目からもう一度オンにできます。</string>
+    <string name="orig_ask_restore">すべてWii U版のままです。modを元どおりにオンに戻しますか?</string>
+    <string name="orig_already">オンのものはありません:ゲームはすでにWii U版のままです。</string>
+    <string name="orig_turn_off">すべてオフ</string>
+    <string name="orig_restore">元に戻す</string>
+    <string name="orig_done">すべてのmodをオフ:Wii U版のままのゲーム</string>
+    <string name="orig_restored">modを元に戻しました</string>
     <string name="opt_pad_hint">コントローラー：Selectの長押しかHomeで開閉 · L / Rでタブ切り替え · 十字ボタンで移動と値の変更 · 右のボタンで決定 · 下のボタンでもどる</string>
     <string name="opt_perf">パフォーマンス表示</string>
     <string name="opt_perf_hint">FPS、負荷、温度</string>

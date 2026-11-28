@@ -814,6 +814,17 @@
     <string name="opt_onscreen_size">Размер кнопок на экране</string>
     <string name="opt_packs">Наборы модов</string>
     <string name="opt_packs_hint">Графические паки Cemu и моды файлов игры, импортированные из .zip, .rar и .7z</string>
+    <string name="orig_title">Оригинальная игра</string>
+    <string name="orig_hint">Все моды и читы выключаются разом: игра как на Wii U. Ваш выбор сохраняется и возвращается одним нажатием</string>
+    <string name="orig_value_off">Как на Wii U</string>
+    <string name="orig_value_on">Включено: %1$d</string>
+    <string name="orig_ask">Выключает все моды и читы на этой вкладке, изменения игры на вкладке «Игра» (двери, сцены, перемотка, мгновенный текст, паузы при ударах, страницы пикто, почтовый ящик, одежда Линка), цвета Линка, добычу, модели игрока и пакеты модов. Управление, камера, графика и звук остаются как есть.\n\nВаш выбор сохраняется: эта строка снова включит его.</string>
+    <string name="orig_ask_restore">Всё как на Wii U. Включить моды обратно, как было?</string>
+    <string name="orig_already">Ничего не включено: игра уже как на Wii U.</string>
+    <string name="orig_turn_off">Выключить всё</string>
+    <string name="orig_restore">Включить обратно</string>
+    <string name="orig_done">Все моды выключены: игра как на Wii U</string>
+    <string name="orig_restored">Ваши моды снова включены</string>
     <string name="opt_pad_hint">Геймпад: держите Select или Home — меню · L / R — вкладки · крестовина — выбор · нижняя кнопка — назад</string>
     <string name="opt_perf">Оверлей производительности</string>
     <string name="opt_perf_hint">FPS, нагрузка и температуры</string>

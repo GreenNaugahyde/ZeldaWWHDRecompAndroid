@@ -811,6 +811,17 @@
     <string name="opt_onscreen_size">Dimensione dei comandi su schermo</string>
     <string name="opt_packs">Pacchetti mod</string>
     <string name="opt_packs_hint">Pacchetti grafici Cemu e mod dei file del gioco, importati da file .zip, .rar e .7z</string>
+    <string name="orig_title">Gioco originale</string>
+    <string name="orig_hint">Tutte le mod e i trucchi disattivati in un colpo: il gioco come su Wii U. Le tue scelte restano salvate e tornano con un tocco</string>
+    <string name="orig_value_off">Come su Wii U</string>
+    <string name="orig_value_on">%1$d attive</string>
+    <string name="orig_ask">Disattiva tutte le mod e i trucchi di questa scheda, le modifiche al gioco della scheda Gioco (porte, scene, avanti veloce, testo istantaneo, pause ai colpi, pagine dei picto, cassetta postale, vestiti di Link), i colori di Link, il bottino, i modelli del giocatore e i pacchetti mod. Comandi, telecamera, grafica e audio restano come sono.\n\nLe tue scelte restano salvate: questa riga le riattiva.</string>
+    <string name="orig_ask_restore">Tutto è come su Wii U. Riattivare le tue mod com\'erano?</string>
+    <string name="orig_already">Non c\'è niente di attivo: il gioco è già come su Wii U.</string>
+    <string name="orig_turn_off">Disattiva tutto</string>
+    <string name="orig_restore">Riattiva</string>
+    <string name="orig_done">Tutte le mod disattivate: il gioco come su Wii U</string>
+    <string name="orig_restored">Le tue mod sono di nuovo attive</string>
     <string name="opt_pad_hint">Controller: tieni Select / Home: menu · L / R: schede · croce: sposta, cambia · tasto destro: scegli · basso: indietro</string>
     <string name="opt_perf">Overlay prestazioni</string>
     <string name="opt_perf_hint">FPS, carico e temperature</string>

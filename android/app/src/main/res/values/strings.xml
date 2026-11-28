@@ -816,6 +816,17 @@
     <string name="opt_onscreen_size">On-screen controls size</string>
     <string name="opt_packs">Mod packs</string>
     <string name="opt_packs_hint">Cemu graphic packs and game file mods, imported from .zip, .rar and .7z files</string>
+    <string name="orig_title">Original game</string>
+    <string name="orig_hint">Every mod and cheat off at once: the game as on the Wii U. Your choices are kept and come back with one tap</string>
+    <string name="orig_value_off">As on the Wii U</string>
+    <string name="orig_value_on">%1$d on</string>
+    <string name="orig_ask">Turns off every mod and cheat on this tab, the Game tab\'s changes to the game (doors, scenes, fast forward, instant text, hit freezes, picto pages, postbox, Link\'s clothes), Link\'s colours, loot, player models and mod packs. Controls, camera, graphics and sound stay as they are.\n\nYour choices are kept: this row turns them back on.</string>
+    <string name="orig_ask_restore">Everything is as on the Wii U. Turn your mods back on as they were?</string>
+    <string name="orig_already">Nothing is on: the game already plays as on the Wii U.</string>
+    <string name="orig_turn_off">Turn all off</string>
+    <string name="orig_restore">Turn back on</string>
+    <string name="orig_done">All mods off: the game as on the Wii U</string>
+    <string name="orig_restored">Your mods are back on</string>
     <string name="opt_pad_hint">Controller: hold Select or press Home to open and close · L / R switch tabs · D-pad moves and changes values · right button selects · bottom button goes back</string>
     <string name="opt_perf">Performance overlay</string>
     <string name="opt_perf_hint">FPS, load and temperatures</string>

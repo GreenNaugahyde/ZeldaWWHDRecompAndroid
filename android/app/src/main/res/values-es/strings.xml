@@ -811,6 +811,17 @@
     <string name="opt_onscreen_size">Tamaño de los controles en pantalla</string>
     <string name="opt_packs">Paquetes de mods</string>
     <string name="opt_packs_hint">Paquetes gráficos de Cemu y mods de archivos del juego, importados de archivos .zip, .rar y .7z</string>
+    <string name="orig_title">Juego original</string>
+    <string name="orig_hint">Todos los mods y trucos desactivados de una vez: el juego como en Wii U. Tus elecciones se guardan y vuelven con un toque</string>
+    <string name="orig_value_off">Como en Wii U</string>
+    <string name="orig_value_on">%1$d activos</string>
+    <string name="orig_ask">Desactiva todos los mods y trucos de esta pestaña, los cambios del juego de la pestaña Juego (puertas, escenas, avance rápido, texto instantáneo, pausas por golpes, páginas de fotos, buzón, ropa de Link), los colores de Link, el botín, los modelos de jugador y los paquetes de mods. Controles, cámara, gráficos y sonido se quedan como están.\n\nTus elecciones se guardan: esta fila las vuelve a activar.</string>
+    <string name="orig_ask_restore">Todo está como en Wii U. ¿Volver a activar tus mods como estaban?</string>
+    <string name="orig_already">No hay nada activo: el juego ya es como en Wii U.</string>
+    <string name="orig_turn_off">Desactivar todo</string>
+    <string name="orig_restore">Volver a activar</string>
+    <string name="orig_done">Todos los mods desactivados: el juego como en Wii U</string>
+    <string name="orig_restored">Tus mods vuelven a estar activos</string>
     <string name="opt_pad_hint">Mando: mantén Select / Home: menú · L / R: pestañas · cruceta: mover, cambiar · botón derecho: elegir · inferior: volver</string>
     <string name="opt_perf">Superposición de rendimiento</string>
     <string name="opt_perf_hint">FPS, carga y temperaturas</string>

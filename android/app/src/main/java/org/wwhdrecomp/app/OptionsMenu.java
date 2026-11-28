@@ -3353,6 +3353,10 @@ final class OptionsMenu extends Dialog {
     // Link's moves: jumps, climbing, faster moves; then the cheats, mod packs and warp (the camera mods are in
     // Controls > Camera, the game's pace and songs in Game)
     private void mods() {
+        // first: everything off at once, the game as on the Wii U (issue #82; OriginalGame)
+        int origOn = OriginalGame.countOn(a);
+        submenu(a.getString(R.string.orig_title), a.getString(R.string.orig_hint),
+                origOn > 0 ? a.getString(R.string.orig_value_on, origOn) : a.getString(R.string.orig_value_off), this::askOriginalGame);
         String[] runs = new String[MainActivity.RUN_SPEEDS.length];
         int curRun = 0, curSwim = 0, curClimb = 0, curSidle = 0;
         for (int k = 0; k < runs.length; k++) {
@@ -3475,6 +3479,29 @@ final class OptionsMenu extends Dialog {
             openPage(this::packsPage);
         });
         if (developer()) submenu(R.string.opt_warp, R.string.opt_warp_hint, "", () -> openPage(this::warpPage));
+    }
+
+    // Mods > Original game: turn every mod off (kept), or the kept ones back on
+    private void askOriginalGame() {
+        int on = OriginalGame.countOn(a);
+        boolean back = OriginalGame.canRestore(a);
+        GameDialog d = new GameDialog(a).title(R.string.orig_title).button(R.string.opt_cancel, null);
+        if (on == 0 && !back) {
+            d.message(R.string.orig_already).show();
+            return;
+        }
+        d.message(on > 0 ? R.string.orig_ask : R.string.orig_ask_restore);
+        if (back) d.button(R.string.orig_restore, () -> {
+            OriginalGame.restore(a);
+            android.widget.Toast.makeText(a, R.string.orig_restored, android.widget.Toast.LENGTH_SHORT).show();
+            fill();
+        });
+        if (on > 0) d.button(R.string.orig_turn_off, () -> {
+            OriginalGame.turnOff(a);
+            android.widget.Toast.makeText(a, R.string.orig_done, android.widget.Toast.LENGTH_SHORT).show();
+            fill();
+        });
+        d.show();
     }
 
     // ---- developer options: always in debug builds, else switched by a long press on About
