@@ -5287,6 +5287,15 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     // ------------------------------------------------------------------ software keyboard
+    /** the device shows the soft keyboard on its second screen (Retroid's dual-screen setting) */
+    private boolean imeOnSecondDisplay() {
+        try {
+            return android.provider.Settings.System.getInt(getContentResolver(), "ime_show_on_second", 0) == 1;
+        } catch (RuntimeException e) {  // (a setting this app may not read)
+            return false;
+        }
+    }
+
     void showTextInput(String initial, int maxLen) {
         mapper.reset();
         pushInput();
@@ -5330,6 +5339,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                 });
         dlg.setOnDismissListener(d -> {
             if (!answered[0]) Native.textInputDone(false, "");
+            if (drcDisplay != null) drcDisplay.setImeAside(false);  // the GamePad picture back on the second display
             if (padHost != null) padHost.textClosed();
             hideSystemBars();
         });
@@ -5339,8 +5349,17 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         });
         dlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        // dual-screen devices may open the keyboard on the second display, under the GamePad picture there
+        // (DrcDisplay): the picture steps aside while the field is open. Known by the device's setting, else
+        // seen when the keyboard doesn't come to this window
+        if (drcDisplay != null && imeOnSecondDisplay()) drcDisplay.setImeAside(true);
         dlg.show();
         edit.requestFocus();
+        edit.postDelayed(() -> {
+            if (!dlg.isShowing() || drcDisplay == null) return;
+            android.view.WindowInsets in = edit.getRootWindowInsets();
+            if (in != null && !in.isVisible(android.view.WindowInsets.Type.ime())) drcDisplay.setImeAside(true);
+        }, 800);
         if (padHost != null)  // a GamePad device: its own field and keyboard (PadActivity.askText)
             padHost.askText(initial, maxLen, getString(R.string.text_message, maxLen), (ok, text) -> {
                 if (ok) edit.setText(text);
