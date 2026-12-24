@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 #include "../release.h"
 #include "../runtime.h"
@@ -34,6 +35,33 @@ void entering(Cpu* c) {
     LOG("[ship] entering a ship from sea room %d: the room from its position, %d", (int)room, (int)r);
     c->r[31] = r;
 }
+
+// The submarines: each Abship room is one submarine, which never moves. Its ikadaS actor on the sea (params
+// bits 4..7: the Abship room; bits 18..25: its ship id, 0 for every submarine) sits in one sea room. The way out
+// (sea, start point -2: dStage_playerInit 025C1384) loads the stored sea room (play +0x5D16) and looks in it for
+// the ikada_h / ikada_u / ikadaS actor whose ship id is the stored one (+0x5D17), to put Link beside it. After
+// a warp into a submarine they are -1 / 0xFF: no such actor, and the game stopped with its own assertion
+// (d_stage.cpp:0x6A3, "ikada_data != (0)"). Read from the sea rooms' ikadaS actors (stage files of title
+// 0005000010143500). Abship room 3 has no submarine on the sea.
+struct Submarine {
+    uint8_t sea_room;  // 1..49; 0: no submarine
+    uint8_t ship_id;   // the ikadaS actor's ship id (params bits 18..25)
+    float x, z;        // the ikadaS actor's position
+};
+const Submarine* submarine(unsigned abship_room) {
+    static const Submarine kSubs[8] = {
+        {49, 0, 330600.0f, 330300.0f},   // 0
+        {25, 0, -12700.0f, 18300.0f},    // 1
+        {34, 0, 200100.0f, 99600.0f},    // 2
+        {0, 0, 0.0f, 0.0f},              // 3: none
+        {3, 0, -120300.0f, -308600.0f},  // 4
+        {45, 0, -102100.0f, 287000.0f},  // 5
+        {14, 0, 301100.0f, -180000.0f},  // 6
+        {5, 0, 111500.0f, -325300.0f},   // 7
+    };
+    if (abship_room >= 8 || !kSubs[abship_room].sea_room) return nullptr;
+    return &kSubs[abship_room];
+}
 }  // namespace
 
 extern "C" void site_025C3964(Cpu* c) { entering(c); }  // stb r31, 0x5D16(r3): Obshop
@@ -55,6 +83,21 @@ extern "C" void site_025C3A64(Cpu* c) {
         }
     }
     const uint8_t room = ld8(g + 0x5D16);
+    char stage[9] = {};
+    for (int i = 0; i < 8; i++) stage[i] = (char)ld8(g + 0x5134 + i);  // dStage_startStage_c: name[8], point s16, room s8
+    if (!strcmp(stage, "Abship")) {
+        if (const Submarine* s = submarine(ld8(g + 0x5134 + 10) & 0x3F)) {
+            const uint8_t id = ld8(g + 0x5D17);
+            if (room != s->sea_room || id != s->ship_id) {
+                LOG("[ship] leaving a submarine with sea room %d, ship %d stored: room %d, ship %d", (int)(int8_t)room, (int)id, (int)s->sea_room, (int)s->ship_id);
+                st8(g + 0x5D16, s->sea_room);
+                st8(g + 0x5D17, s->ship_id);
+                stf32(g + 0x5D18, s->x);
+                stf32(g + 0x5D20, s->z);
+            }
+            return;
+        }
+    }
     if (room < 64) return;
     const uint8_t r = sea_room(ldf32(g + 0x5D18), ldf32(g + 0x5D20));
     LOG("[ship] leaving a ship without its sea room (%d): room %d, from the ship's position", (int)(int8_t)room, (int)r);

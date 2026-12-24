@@ -482,9 +482,8 @@ struct Module {
     bool vertex = false;
 };
 
-struct Shader {
-    uint64_t key = 0;
-    bool vertex = false;
+// a shader's translation: shared by every key that gives the same one (get_shader_uncached)
+struct Translation {
     LatteDecompilerShader* dec = nullptr;
     Module* mod = nullptr;                    // set when compiling is requested
     VkDescriptorSetLayout dsl = VK_NULL_HANDLE;
@@ -492,7 +491,6 @@ struct Shader {
     // uniform buffers are dynamic (offset given at bind time), so descriptor sets can be cached;
     // false when the shader has more of them than the device allows
     bool dynamicUbos = false;
-    bool used = false;                            // a draw asked for it this session (mark_used)
     uint32_t varsRange = 0;                       // size of the uniform-variable block
     uint32_t areaUnits = 0;                       // pixel shader units read area-sampled (area_sample.h)
     uint32_t gatherUnits = 0;                     // pixel shader units it gathers from (area_sample.h gathered_units)
@@ -506,8 +504,25 @@ struct Shader {
     Module* clampMod = nullptr;
     uint64_t srcHash = 0;  // the translation's source (WWHD_NARROW_KEYS=2 compares it)
 };
+// one key (state variant). A long game has hundreds of thousands of them over a few thousand
+// translations (issue #87: 290,951), and none is ever freed: only what differs is kept per key.
+struct Shader {
+    uint64_t key = 0;
+    Translation* t = nullptr;  // never null
+    bool vertex = false;
+    bool used = false;         // a draw asked for it this session (mark_used)
+};
+// Shaders live as long as the renderer: handed out from blocks, without a heap allocation each
+static Shader* new_shader(uint64_t key, bool vertex, Translation* t) {
+    static std::deque<Shader> all;
+    Shader& s = all.emplace_back();
+    s.key = key;
+    s.vertex = vertex;
+    s.t = t;
+    return &s;
+}
 // compile state of a shader (translation failure, or its module's compile)
-static const std::atomic<int>& shader_state(const Shader* s) { return s->mod ? s->mod->state : s->state; }
+static const std::atomic<int>& shader_state(const Shader* s) { return s->t->mod ? s->t->mod->state : s->t->state; }
 static std::unordered_map<uint64_t, Module*> g_modules;  // by hash of the translated source; render thread
 static size_t g_module_cache_hits;
 static std::unordered_map<uint64_t, Shader*> g_shaders;
@@ -749,8 +764,8 @@ static void compile_now(Module* m, uint64_t hash, uint64_t key, bool vertex, con
 // ~1000 modules, and each kept its tens of KB of GLSL: about 2 GB of native heap on a Snapdragon 855, which
 // Android ended for low memory (in Dragon Roost, and after save state loads).
 static void free_source(Shader* sh) {
-    delete sh->dec->strBuf_shaderSource;
-    sh->dec->strBuf_shaderSource = nullptr;
+    delete sh->t->dec->strBuf_shaderSource;
+    sh->t->dec->strBuf_shaderSource = nullptr;
 }
 
 static std::vector<Module*> g_deferred_modules;  // the cache replay's new modules, compiled later
@@ -770,9 +785,9 @@ static bool depth_clamp_variant(const std::string& src, bool vertex, std::string
 // attach the shader to the module for its translation, compiling that module if it is new; with
 // defer (the cache replay) a new module is only created, keeping the source, and compiled later
 static void compile_shader(Shader* sh, bool defer = false) {
-    std::string src = sh->dec->strBuf_shaderSource->c_str();
+    std::string src = sh->t->dec->strBuf_shaderSource->c_str();
     // the game's Gaussian blur on upscaled targets: each tap covers one guest texel (area_sample.h)
-    if (sh->areaUnits && vk_area_sample::rewrite(src, sh->areaUnits, sh->areaGuest) <= 0) LOG("[gfx] pixel shader: area-sampled taps not applied");
+    if (sh->t->areaUnits && vk_area_sample::rewrite(src, sh->t->areaUnits, sh->t->areaGuest) <= 0) LOG("[gfx] pixel shader: area-sampled taps not applied");
     // Depth-only and shaded variants of the same geometry must rasterize identical positions:
     // later passes depth-test EQUAL/LEQUAL against the first, and without invariance the driver
     // may compute gl_Position differently per shader (camera-dependent z-fighting: shadow flicker,
@@ -796,9 +811,9 @@ static void compile_shader(Shader* sh, bool defer = false) {
     }
     free_source(sh);
     std::string clampSrc;
-    if (sh->clampWanted && !R.features.depthClamp && depth_clamp_variant(src, sh->vertex, clampSrc))
-        sh->clampMod = module_for(std::move(clampSrc), sh->key, sh->vertex, defer);
-    sh->mod = module_for(std::move(src), sh->key, sh->vertex, defer);
+    if (sh->t->clampWanted && !R.features.depthClamp && depth_clamp_variant(src, sh->vertex, clampSrc))
+        sh->t->clampMod = module_for(std::move(clampSrc), sh->key, sh->vertex, defer);
+    sh->t->mod = module_for(std::move(src), sh->key, sh->vertex, defer);
 }
 
 // the module of a translation: shared by identical sources; compiled now, or with defer only created
@@ -902,15 +917,15 @@ static void free_modules() {
 
 // descriptor set layout from the decompiler's Vulkan binding assignment
 static void create_set_layout(Shader* sh) {
-    auto& rm = sh->dec->resourceMapping;
-    LatteDecompilerShader* dec = sh->dec;
+    auto& rm = sh->t->dec->resourceMapping;
+    LatteDecompilerShader* dec = sh->t->dec;
     VkShaderStageFlags stage = sh->vertex ? VK_SHADER_STAGE_VERTEX_BIT : VK_SHADER_STAGE_FRAGMENT_BIT;
     // uniform ranges: the uniform-variable block's size, and each block's declared array size (all
     // the shader can read)
     const uint32_t maxRange = R.props.limits.maxUniformBufferRange;
     uint32_t ubos = 0;
     if (rm.uniformVarsBufferBindingPoint >= 0) {
-        sh->varsRange = (std::max<uint32_t>(dec->uniform.uniformRangeSize, 16) + 15) & ~15u;
+        sh->t->varsRange = (std::max<uint32_t>(dec->uniform.uniformRangeSize, 16) + 15) & ~15u;
         ubos++;
     }
     for (int i = 0; i < LATTE_NUM_MAX_UNIFORM_BUFFERS; i++) {
@@ -918,33 +933,33 @@ static void create_set_layout(Shader* sh) {
         uint32_t size = 0x10000;
         for (auto& q : dec->list_quickBufferList)
             if (q.index == (uint32_t)i && q.size) size = q.size;
-        sh->blockRange[i] = std::min<uint32_t>((size + 15) & ~15u, maxRange);
+        sh->t->blockRange[i] = std::min<uint32_t>((size + 15) & ~15u, maxRange);
         ubos++;
     }
     // the limit counts both stages of a pipeline layout
-    sh->dynamicUbos = ubos <= R.props.limits.maxDescriptorSetUniformBuffersDynamic / 2;
-    const VkDescriptorType uboType = sh->dynamicUbos ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    sh->t->dynamicUbos = ubos <= R.props.limits.maxDescriptorSetUniformBuffersDynamic / 2;
+    const VkDescriptorType uboType = sh->t->dynamicUbos ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
     for (sint32 i = 0; i < rm.getTextureCount(); i++)
-        sh->bindings.push_back({(uint32_t)(rm.getTextureBaseBindingPoint() + i), VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, stage, nullptr});
+        sh->t->bindings.push_back({(uint32_t)(rm.getTextureBaseBindingPoint() + i), VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, stage, nullptr});
     if (rm.uniformVarsBufferBindingPoint >= 0)
-        sh->bindings.push_back({(uint32_t)rm.uniformVarsBufferBindingPoint, uboType, 1, stage, nullptr});
+        sh->t->bindings.push_back({(uint32_t)rm.uniformVarsBufferBindingPoint, uboType, 1, stage, nullptr});
     for (int i = 0; i < LATTE_NUM_MAX_UNIFORM_BUFFERS; i++)
         if (rm.uniformBuffersBindingPoint[i] >= 0)
-            sh->bindings.push_back({(uint32_t)rm.uniformBuffersBindingPoint[i], uboType, 1, stage, nullptr});
+            sh->t->bindings.push_back({(uint32_t)rm.uniformBuffersBindingPoint[i], uboType, 1, stage, nullptr});
     // identical binding lists share a layout
     static std::unordered_map<uint64_t, VkDescriptorSetLayout> cache;
-    uint64_t h = hash_bytes(sh->bindings.data(), sh->bindings.size() * sizeof(VkDescriptorSetLayoutBinding)) ^ stage;
-    for (auto& b : sh->bindings) h = hash_bytes(&b.binding, 8, h);
+    uint64_t h = hash_bytes(sh->t->bindings.data(), sh->t->bindings.size() * sizeof(VkDescriptorSetLayoutBinding)) ^ stage;
+    for (auto& b : sh->t->bindings) h = hash_bytes(&b.binding, 8, h);
     auto it = cache.find(h);
     if (it != cache.end()) {
-        sh->dsl = it->second;
+        sh->t->dsl = it->second;
         return;
     }
     VkDescriptorSetLayoutCreateInfo ci{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
-    ci.bindingCount = (uint32_t)sh->bindings.size();
-    ci.pBindings = sh->bindings.data();
-    VK_CHECK(vkCreateDescriptorSetLayout(R.device, &ci, nullptr, &sh->dsl));
-    cache[h] = sh->dsl;
+    ci.bindingCount = (uint32_t)sh->t->bindings.size();
+    ci.pBindings = sh->t->bindings.data();
+    VK_CHECK(vkCreateDescriptorSetLayout(R.device, &ci, nullptr, &sh->t->dsl));
+    cache[h] = sh->t->dsl;
 }
 
 // registers that influence how a shader stage is translated (gathered, then hashed in one pass)
@@ -1289,8 +1304,8 @@ static PsLink ps_link_mask(const uint32_t* regs, uint32_t mask) {
     return link;
 }
 static PsLink ps_link(const uint32_t* regs, const Shader* vs) {
-    if (!vs || !vs->dec) return PsLink{};
-    return ps_link_mask(regs, vs->dec->outputParameterMask);
+    if (!vs || !vs->t->dec) return PsLink{};
+    return ps_link_mask(regs, vs->t->dec->outputParameterMask);
 }
 
 static Shader* get_shader_uncached(const uint32_t* regs, bool vertex, LatteFetchShader* fs, uint64_t fsKey,
@@ -1361,8 +1376,8 @@ static void cache_record_shader(const uint32_t* regs, bool vertex, const PsLink&
 static bool g_defer_compiles = false;
 
 static void compile_deferred(Shader* s) {
-    if (s && s->mod) start_module(s->mod);
-    if (s && s->clampMod) start_module(s->clampMod);
+    if (s && s->t->mod) start_module(s->t->mod);
+    if (s && s->t->clampMod) start_module(s->t->clampMod);
 }
 
 // the shader key of a state; base gets the program's part (the decompiler's shader id). 0: no program
@@ -1397,9 +1412,9 @@ static void use_pack_shader(Shader* s, uint64_t base, uint64_t aux, char type, u
                  (unsigned long long)aux, type);
     const std::string* src = packs::custom_shader(base, aux, type);
     if (!src) return;
-    delete s->dec->strBuf_shaderSource;
-    s->dec->strBuf_shaderSource = new StringBuf((uint32)src->size() + 16);
-    s->dec->strBuf_shaderSource->add(*src);
+    delete s->t->dec->strBuf_shaderSource;
+    s->t->dec->strBuf_shaderSource = new StringBuf((uint32)src->size() + 16);
+    s->t->dec->strBuf_shaderSource->add(*src);
 }
 
 // Cemu's program hash (_calcShaderHashGeneric): the words as Cemu reads them (host order)
@@ -1429,14 +1444,14 @@ static void pack_vertex_shader(Shader* s, const uint32_t* regs, uint32_t addr, u
     base += regs[mmVGT_STRMOUT_EN] ? 21 : 0;
     if ((regs[REGADDR::PA_CL_CLIP_CNTL] >> 19) & 1) base += 0x1537;  // DX_CLIP_SPACE_DEF (halfZ)
     uint64_t aux = 0, auxTex = 0;
-    if (s->dec->hasStreamoutBufferWrite)
+    if (s->t->dec->hasStreamoutBufferWrite)
         for (uint32_t i = 0; i < LATTE_NUM_STREAMOUT_BUFFER; i++) {
-            if (!s->dec->streamoutBufferWriteMask[i]) continue;
+            if (!s->t->dec->streamoutBufferWriteMask[i]) continue;
             aux = (aux << 7) | (aux >> 57);
             aux += regs[mmVGT_STRMOUT_VTX_STRIDE_0 + i * 4];
         }
-    for (uint8_t i = 0; i < s->dec->textureUnitListCount; i++) {
-        const uint32_t word4 = regs[REGADDR::SQ_TEX_RESOURCE_WORD0_N_VS + s->dec->textureUnitList[i] * 7 + 4];
+    for (uint8_t i = 0; i < s->t->dec->textureUnitListCount; i++) {
+        const uint32_t word4 = regs[REGADDR::SQ_TEX_RESOURCE_WORD0_N_VS + s->t->dec->textureUnitList[i] * 7 + 4];
         if ((word4 & 0x300) == 0x100) {  // integer format
             auxTex = (auxTex << 7) | (auxTex >> 57);
             auxTex += 0x333;
@@ -1461,8 +1476,8 @@ static void pack_pixel_shader(Shader* s, const uint32_t* regs, uint32_t addr, ui
         aux = (aux >> 3) | (aux << 61);
         aux += 1;
     }
-    for (uint8_t i = 0; i < s->dec->textureUnitListCount; i++) {
-        const uint32_t word0 = regs[REGADDR::SQ_TEX_RESOURCE_WORD0_N_PS + s->dec->textureUnitList[i] * 7];
+    for (uint8_t i = 0; i < s->t->dec->textureUnitListCount; i++) {
+        const uint32_t word0 = regs[REGADDR::SQ_TEX_RESOURCE_WORD0_N_PS + s->t->dec->textureUnitList[i] * 7];
         aux = (aux << 3) | (aux >> 61);
         aux += word0 & 7;
     }
@@ -1657,26 +1672,10 @@ static Shader* get_shader_uncached(const uint32_t* regs, bool vertex, LatteFetch
             if (auto ni = g_narrow.find(nkey); ni != g_narrow.end()) twin = ni->second;
         }
         if (twin && g_narrow_mode == 1) {
-            // a shader of its own (its key in records, pipelines and exports as before) sharing the
-            // twin's translation, modules and layout (pipelines are keyed by modules: shared too)
+            // a shader of its own (its key in records, pipelines and exports as before) on the twin's
+            // translation (pipelines are keyed by modules: shared too)
             double t0 = now_ms();
-            auto* a = new Shader();
-            a->key = key;
-            a->vertex = vertex;
-            a->dec = twin->dec;
-            a->mod = twin->mod;
-            a->dsl = twin->dsl;
-            a->bindings = twin->bindings;
-            a->dynamicUbos = twin->dynamicUbos;
-            a->varsRange = twin->varsRange;
-            memcpy(a->blockRange, twin->blockRange, sizeof a->blockRange);
-            a->state.store(twin->state.load());
-            a->clampWanted = twin->clampWanted;
-            a->clampMod = twin->clampMod;
-            a->areaUnits = twin->areaUnits;
-            a->gatherUnits = twin->gatherUnits;
-            a->areaGuest = twin->areaGuest;
-            a->sizeRequest = twin->sizeRequest;
+            Shader* a = new_shader(key, vertex, twin->t);
             g_shaders[key] = a;
             hot = {key, a};
             mark_used(a);
@@ -1687,9 +1686,7 @@ static Shader* get_shader_uncached(const uint32_t* regs, bool vertex, LatteFetch
         }
     }
 
-    auto* s = new Shader();
-    s->key = key;
-    s->vertex = vertex;
+    Shader* s = new_shader(key, vertex, new Translation());
     g_shaders[key] = s;
     hot = {key, s};
     mark_used(s);
@@ -1720,13 +1717,13 @@ static Shader* get_shader_uncached(const uint32_t* regs, bool vertex, LatteFetch
     // the game's blur shaders read their units area-sampled on upscaled targets (area_sample.h); a
     // function of the program alone, so the shader keys stay as they were
     if (!vertex) {
-        opt.areaSampledTextures = s->areaUnits = vk_area_sample::units_for_pixel_shader(mem::ptr(addr), size);
-        s->areaGuest = vk_area_sample::bloom_extract(mem::ptr(addr), size);
-        s->sizeRequest = vk_area_sample::size_request(mem::ptr(addr), size);
+        opt.areaSampledTextures = s->t->areaUnits = vk_area_sample::units_for_pixel_shader(mem::ptr(addr), size);
+        s->t->areaGuest = vk_area_sample::bloom_extract(mem::ptr(addr), size);
+        s->t->sizeRequest = vk_area_sample::size_request(mem::ptr(addr), size);
     }
     LatteDecompilerOutput_t out{};
     if (compile_journal_bad(kCjTranslation, key)) {  // it crashed the translator before: left out
-        s->state = CS_FAILED;
+        s->t->state = CS_FAILED;
         return s;
     }
     compile_journal_begin(kCjTranslation, key);
@@ -1737,16 +1734,16 @@ static Shader* get_shader_uncached(const uint32_t* regs, bool vertex, LatteFetch
     compile_journal_end();
     if (!out.shader || out.shader->hasError || !out.shader->strBuf_shaderSource) {
         LOG("[gfx] %s shader %08X failed to translate", vertex ? "vertex" : "pixel", addr);
-        s->state = CS_FAILED;
+        s->t->state = CS_FAILED;
         return s;
     }
-    if (!vertex) s->gatherUnits = vk_area_sample::gathered_units(out.shader->strBuf_shaderSource->c_str());
-    s->dec = FinishDecompiledShader(out);
+    if (!vertex) s->t->gatherUnits = vk_area_sample::gathered_units(out.shader->strBuf_shaderSource->c_str());
+    s->t->dec = FinishDecompiledShader(out);
     {
         LATTE_PA_CL_CLIP_CNTL clip;
         uint32_t raw = regs[REGADDR::PA_CL_CLIP_CNTL];
         memcpy(&clip, &raw, 4);
-        s->clampWanted = clip.get_ZCLIP_FAR_DISABLE() && !R.features.depthClamp;
+        s->t->clampWanted = clip.get_ZCLIP_FAR_DISABLE() && !R.features.depthClamp;
     }
     if (vertex) pack_vertex_shader(s, regs, addr, size, fs);
     else pack_pixel_shader(s, regs, addr, size);
@@ -1755,22 +1752,22 @@ static Shader* get_shader_uncached(const uint32_t* regs, bool vertex, LatteFetch
         auto pu = g_program_units.find(base);
         if (pu == g_program_units.end()) {
             ProgramUnits u;
-            u.count = s->dec->textureUnitListCount;
+            u.count = s->t->dec->textureUnitListCount;
             for (uint32_t j = 0; j < u.count; j++) {
-                u.unit[j] = s->dec->textureUnitList[j];
-                u.sampler[j] = s->dec->textureUnitSamplerAssignment[u.unit[j]];
+                u.unit[j] = s->t->dec->textureUnitList[j];
+                u.sampler[j] = s->t->dec->textureUnitSamplerAssignment[u.unit[j]];
             }
-            u.outputs = s->dec->outputParameterMask;
+            u.outputs = s->t->dec->outputParameterMask;
             pu = g_program_units.emplace(base, u).first;
         }
         if (!nkey) nkey = narrow_key(regs, vertex, pu->second, fs, base, link);
         if (g_narrow_mode == 2) {
-            const StringBuf* src = s->dec->strBuf_shaderSource;
-            s->srcHash = hash_bytes(src->c_str(), src->getLen());
-            narrow_diagnose(regs, vertex, pu->second, fs, base, link.key, s->srcHash);
+            const StringBuf* src = s->t->dec->strBuf_shaderSource;
+            s->t->srcHash = hash_bytes(src->c_str(), src->getLen());
+            narrow_diagnose(regs, vertex, pu->second, fs, base, link.key, s->t->srcHash);
             if (twin) {
                 g_narrow_checked++;
-                if (twin->srcHash != s->srcHash || twin->clampWanted != s->clampWanted) {
+                if (twin->t->srcHash != s->t->srcHash || twin->t->clampWanted != s->t->clampWanted) {
                     if (g_narrow_differ++ < 10)
                         LOG("[gfx] narrow key check: %s shader %08X key %016llx translates differently from %016llx",
                             vertex ? "vertex" : "pixel", addr, (unsigned long long)key, (unsigned long long)twin->key);
@@ -1788,7 +1785,7 @@ static Shader* get_shader_uncached(const uint32_t* regs, bool vertex, LatteFetch
         mkdir(dir.c_str(), 0755);
         char name[96];
         snprintf(name, sizeof name, "/%s_%08X_%016llx.glsl", vertex ? "vs" : "ps", addr, (unsigned long long)key);
-        if (FILE* f = fopen((dir + name).c_str(), "w")) { fputs(s->dec->strBuf_shaderSource->c_str(), f); fclose(f); }
+        if (FILE* f = fopen((dir + name).c_str(), "w")) { fputs(s->t->dec->strBuf_shaderSource->c_str(), f); fclose(f); }
     }
     // cache replay: new modules are compiled on first use or gradually in the background
     compile_shader(s, g_defer_compiles);
@@ -2005,7 +2002,7 @@ static VkPipelineLayout get_pipeline_layout(Shader* vs, Shader* ps) {
         VkDescriptorSetLayoutCreateInfo ci{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
         VK_CHECK(vkCreateDescriptorSetLayout(R.device, &ci, nullptr, &empty));
     }
-    VkDescriptorSetLayout sets[2] = {vs->dsl ? vs->dsl : empty, ps->dsl ? ps->dsl : empty};
+    VkDescriptorSetLayout sets[2] = {vs->t->dsl ? vs->t->dsl : empty, ps->t->dsl ? ps->t->dsl : empty};
     uint64_t h = hash_bytes(sets, sizeof sets);
     auto it = cache.find(h);
     if (it != cache.end()) return it->second;
@@ -2222,22 +2219,22 @@ static VkPipelineColorBlendAttachmentState coverage_blend(const VkPipelineColorB
 }
 
 static Pipeline* get_pipeline(const uint32_t* regs, Shader* vs, Shader* ps, LatteFetchShader* fs, uint64_t fsKey, const PipelineState& st) {
-    if (hud_cov_slot(st) && !coverage_module(ps->mod).module) return nullptr;  // (never a pipeline without its module)
+    if (hud_cov_slot(st) && !coverage_module(ps->t->mod).module) return nullptr;  // (never a pipeline without its module)
     // depth clamp emulated (depth_clamp_variant): the variant pair, once compiled; else as before
-    Module* vm = vs->mod;
-    Module* pm = ps->mod;
-    if (st.depthClamp && !R.features.depthClamp && vs->clampMod) {
-        start_module(vs->clampMod);
-        if (vs->clampMod->state != CS_FAILED) {
-            if (!wait_compiled(vs->clampMod->state)) return nullptr;
-            vm = vs->clampMod;
+    Module* vm = vs->t->mod;
+    Module* pm = ps->t->mod;
+    if (st.depthClamp && !R.features.depthClamp && vs->t->clampMod) {
+        start_module(vs->t->clampMod);
+        if (vs->t->clampMod->state != CS_FAILED) {
+            if (!wait_compiled(vs->t->clampMod->state)) return nullptr;
+            vm = vs->t->clampMod;
         }
     }
     // shaders with identical translations share pipelines
     Module* mods[2] = {vm, pm};
     uint64_t h = hash_bytes(mods, sizeof mods);
-    h = hash_bytes(&vs->dsl, sizeof(vs->dsl), h);
-    h = hash_bytes(&ps->dsl, sizeof(ps->dsl), h);
+    h = hash_bytes(&vs->t->dsl, sizeof(vs->t->dsl), h);
+    h = hash_bytes(&ps->t->dsl, sizeof(ps->t->dsl), h);
     h ^= fsKey;
     h = hash_bytes(&st, sizeof st, h);
     if (Pipeline** p = g_pipe_hot.find(h)) {
@@ -2274,7 +2271,7 @@ static Pipeline* get_pipeline(const uint32_t* regs, Shader* vs, Shader* ps, Latt
         bool instanced = false, any = false;
         for (sint32 j = 0; j < g.attribCount; j++) {
             auto& a = g.attrib[j];
-            sint32 loc = vs->dec->resourceMapping.attributeMapping[a.semanticId];
+            sint32 loc = vs->t->dec->resourceMapping.attributeMapping[a.semanticId];
             if (loc < 0) continue;
             VkFormat vf = vertex_format((uint32_t)a.format);
             if (vf == VK_FORMAT_UNDEFINED) continue;
@@ -2857,7 +2854,7 @@ static bool filters_linear(VkFormat f) {
 }
 
 static void resolve_textures(const uint32_t* regs, Shader* sh, bool vertex, Surface* const* colors, Surface* depth, StageTextures& out) {
-    LatteDecompilerShader* dec = sh->dec;
+    LatteDecompilerShader* dec = sh->t->dec;
     auto& rm = dec->resourceMapping;
     uint32_t texBase = vertex ? REGADDR::SQ_TEX_RESOURCE_WORD0_N_VS : REGADDR::SQ_TEX_RESOURCE_WORD0_N_PS;
     uint32_t samplerBase = vertex ? SAMPLER_BASE_INDEX_VERTEX : SAMPLER_BASE_INDEX_PIXEL;
@@ -3030,11 +3027,11 @@ void descriptor_cache_trim() {
 // uniforms, helper values) and uniform blocks
 static void bind_stage(VkCommandBuffer cmd, VkPipelineLayout layout, const uint32_t* regs, Shader* sh, bool vertex,
                        const StageTextures& tex, float targetScale, float targetScaleY) {
-    if (!sh->dsl || sh->bindings.empty()) return;
-    LatteDecompilerShader* dec = sh->dec;
+    if (!sh->t->dsl || sh->t->bindings.empty()) return;
+    LatteDecompilerShader* dec = sh->t->dec;
     auto& rm = dec->resourceMapping;
-    const bool dyn = sh->dynamicUbos;
-    VkDescriptorSet set = dyn ? VK_NULL_HANDLE : alloc_descriptor_set(sh->dsl);
+    const bool dyn = sh->t->dynamicUbos;
+    VkDescriptorSet set = dyn ? VK_NULL_HANDLE : alloc_descriptor_set(sh->t->dsl);
     const VkDescriptorType uboType = dyn ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
     struct Dyn { uint32_t binding, offset; } dynOffsets[LATTE_NUM_MAX_UNIFORM_BUFFERS + 1];
     uint32_t nd = 0;
@@ -3060,7 +3057,7 @@ static void bind_stage(VkCommandBuffer cmd, VkPipelineLayout layout, const uint3
     const uint32_t maxRange = R.props.limits.maxUniformBufferRange;
 
     if (rm.uniformVarsBufferBindingPoint >= 0) {
-        uint32_t size = sh->varsRange;
+        uint32_t size = sh->t->varsRange;
         Upload u = upload_alloc(size, uboAlign);
         g_bytes_vars += size;
         // assembled in cached memory, then copied in one go: clearing the upload memory (uncached on
@@ -3110,7 +3107,7 @@ static void bind_stage(VkCommandBuffer cmd, VkPipelineLayout layout, const uint3
                 (uint32_t)dec->uniform.loc_remapped + 2 * 16 + 3 * 4 <= size)
                 ((float*)dst)[2 * 4 + 2] *= bloom / 100.0f;
             // the half-size light buffer's grid on an upscaled buffer (area_sample.h scale_gather_grid)
-            for (uint32_t units = sh->gatherUnits; units; units &= units - 1) {
+            for (uint32_t units = sh->t->gatherUnits; units; units &= units - 1) {
                 const int unit = std::countr_zero(units);
                 if (unit < LATTE_NUM_MAX_TEX_UNITS)
                     vk_area_sample::scale_gather_grid((float*)dst, (size - (uint32_t)dec->uniform.loc_remapped) / 16, tex.unitW[unit],
@@ -3136,7 +3133,7 @@ static void bind_stage(VkCommandBuffer cmd, VkPipelineLayout layout, const uint3
         for (auto& e : dec->uniform.list_ufTexRescale) {  // texel coordinates: guest texels -> image texels
             bool known = e.texUnit < LATTE_NUM_MAX_TEX_UNITS;
             // area-sampled blur taps (area_sample.h) switched off: scale 1, the game's one sample
-            if (known && e.texUnit < 32 && (sh->areaUnits >> e.texUnit & 1) && !area_blur_enabled()) known = false;
+            if (known && e.texUnit < 32 && (sh->t->areaUnits >> e.texUnit & 1) && !area_blur_enabled()) known = false;
             at(e.uniformLocation)[0] = known ? tex.unitScale[e.texUnit] : 1.0f;
             at(e.uniformLocation)[1] = known ? tex.unitScaleY[e.texUnit] : 1.0f;
         }
@@ -3154,7 +3151,7 @@ static void bind_stage(VkCommandBuffer cmd, VkPipelineLayout layout, const uint3
         if (binding < 0) continue;
         uint32_t addr = regs[blockBase + i * 7];
         // the shader's declared array size (reading past the game's block in guest memory is harmless)
-        uint32_t size = sh->blockRange[i];
+        uint32_t size = sh->t->blockRange[i];
         // shaders that index a block dynamically (skinning palettes) declare 64 KiB: the game's own
         // block size bounds what they can read (GX2Set*UniformBlock, word 1 = size - 1). Rounded to
         // a power of two so the cached descriptor sets keep matching.
@@ -3199,16 +3196,16 @@ static void bind_stage(VkCommandBuffer cmd, VkPipelineLayout layout, const uint3
     static LastSet lastSet[2];
     LastSet& L = lastSet[vertex ? 0 : 1];
     const uint32_t nt = (uint32_t)rm.getTextureCount();
-    if (L.epoch == g_set_cache_epoch && L.dsl == sh->dsl && L.nt == nt && L.nb == nb &&
+    if (L.epoch == g_set_cache_epoch && L.dsl == sh->t->dsl && L.nt == nt && L.nb == nb &&
         memcmp(L.images, images, nt * sizeof(VkDescriptorImageInfo)) == 0 &&
         memcmp(L.buffers, buffers, nb * sizeof(VkDescriptorBufferInfo)) == 0) {
         set = L.set;
     } else {
-        uint64_t key = hash_bytes(&sh->dsl, sizeof(sh->dsl));
+        uint64_t key = hash_bytes(&sh->t->dsl, sizeof(sh->t->dsl));
         for (uint32_t i = 0; i < nt; i++) key = hash_bytes(&images[i], 2 * sizeof(void*), key);
         for (uint32_t i = 0; i < nb; i++) key = hash_bytes(&buffers[i], sizeof(VkBuffer) + sizeof(VkDeviceSize) * 2, key);
-        set = cached_descriptor_set(key, sh->dsl, writes, nw);
-        L.dsl = sh->dsl;
+        set = cached_descriptor_set(key, sh->t->dsl, writes, nw);
+        L.dsl = sh->t->dsl;
         L.nt = nt;
         L.nb = nb;
         memcpy(L.images, images, nt * sizeof(VkDescriptorImageInfo));
@@ -3853,8 +3850,8 @@ static void template_export(const std::string& cachePath) {
     // whose key with the pipeline's vertex shader's link is the wanted one.
     std::unordered_map<uint32_t, std::unordered_set<uint64_t>> wanted;  // vertex output mask -> pixel shader keys
     for (auto& r : pipes)
-        if (shader_ok(r.vsKey) && !shader_ok(r.psKey) && !E.byKey.count(r.psKey) && g_shaders[r.vsKey]->dec)
-            wanted[g_shaders[r.vsKey]->dec->outputParameterMask].insert(r.psKey);
+        if (shader_ok(r.vsKey) && !shader_ok(r.psKey) && !E.byKey.count(r.psKey) && g_shaders[r.vsKey]->t->dec)
+            wanted[g_shaders[r.vsKey]->t->dec->outputParameterMask].insert(r.psKey);
     size_t linkedFound = 0;
     {
         static std::vector<uint32_t> regs(0x10000);
@@ -4046,8 +4043,8 @@ static void template_export(const std::string& cachePath) {
 // both stages, so ~200k-550k variants of ~7.6k programs over many sessions; replaying them took 10-30 s
 // at every start). shaders.bin.use holds the keys the game used and the session they were last used in:
 //   "WWHU", u32 version 1, u32 sessions counted, u32 n, {u64 key, u32 session}*
-// A session counts once it played 5 minutes (the first save). After WWHD_CACHE_KEEP_SESSIONS (default 6;
-// 0 keeps everything) counted sessions, the replay skips the variants none of the last ones used and
+// A session counts once it played 5 minutes (the first save). After WWHD_CACHE_KEEP_SESSIONS (default 6, with
+// little memory 3; 0 keeps everything) counted sessions, the replay skips the variants none of the last ones used and
 // rewrites the file without them. The head start brings back what its template covers; any other
 // dropped variant is translated again (~0.3 ms) and recorded when the game uses it.
 namespace {
@@ -4059,7 +4056,8 @@ std::atomic<bool> g_use_writing{false};
 double g_use_saved_at = 0;
 
 uint32_t cache_keep_sessions() {
-    static const uint32_t n = getenv("WWHD_CACHE_KEEP_SESSIONS") ? (uint32_t)atoi(getenv("WWHD_CACHE_KEEP_SESSIONS")) : 6;
+    static const uint32_t n = getenv("WWHD_CACHE_KEEP_SESSIONS") ? (uint32_t)atoi(getenv("WWHD_CACHE_KEEP_SESSIONS"))
+                                                                      : low_memory() ? 3 : 6;
     return n;
 }
 
@@ -4287,10 +4285,9 @@ static void cache_load() {
     if (getenv("WWHD_MEM_LOG")) {
         std::unordered_set<const LatteDecompilerShader*> decs;
         size_t bindings = 0;
-        for (auto& [key, sh] : g_shaders) {
-            if (sh->dec) decs.insert(sh->dec);
-            bindings += sh->bindings.capacity() * sizeof(VkDescriptorSetLayoutBinding);
-        }
+        for (auto& [key, sh] : g_shaders)
+            if (sh->t->dec && decs.insert(sh->t->dec).second)
+                bindings += sh->t->bindings.capacity() * sizeof(VkDescriptorSetLayoutBinding);
         LOG("[mem] shader cache replay: native heap +%zu MB; %zu shaders (%zu B each, bindings %zu MB), %zu translations "
             "(LatteDecompilerShader %zu B each), %zu modules, g_shaders buckets %zu",
             ((size_t)mallinfo().uordblks - heap0) >> 20, g_shaders.size(), sizeof(Shader), bindings >> 20, decs.size(),
@@ -5161,9 +5158,9 @@ void draw(const uint32_t* regs, uint32_t prim, uint32_t count, uint32_t indexTyp
     const LatteContextRegister& lcr = *(const LatteContextRegister*)regs;
     Surface* colors[8] = {};
     uint32_t colorSlices[8] = {}, depthSlice = 0;
-    uint8_t mask = LatteMRT::GetActiveColorBufferMask(ps->dec, lcr);
+    uint8_t mask = LatteMRT::GetActiveColorBufferMask(ps->t->dec, lcr);
     for (int i = 0; i < 8; i++)
-        if (mask & (1 << i)) colors[i] = color_target(regs, i, &colorSlices[i], ps->sizeRequest);
+        if (mask & (1 << i)) colors[i] = color_target(regs, i, &colorSlices[i], ps->t->sizeRequest);
     Surface* depth = LatteMRT::GetActiveDepthBufferMask(lcr) ? depth_target(regs, &depthSlice) : nullptr;
     // "Distant shadows" off (Graphics setting, for weaker GPUs): the far shadow cascade (slice 2 of
     // the game's 3-slice shadow depth array) is not drawn, so it stays clear and casts nothing; the
@@ -5257,7 +5254,7 @@ void draw(const uint32_t* regs, uint32_t prim, uint32_t count, uint32_t indexTyp
     if (g_cov_frame == R.frame && g_cov_valid && colors[0] == g_cov_target && !g_hires_redraw) {
         bool alone = true;
         for (int i = 1; i < 8; i++) alone = alone && !colors[i];
-        CovModule cm = alone && ps->mod ? coverage_module(ps->mod) : CovModule{VK_NULL_HANDLE, 0};
+        CovModule cm = alone && ps->t->mod ? coverage_module(ps->t->mod) : CovModule{VK_NULL_HANDLE, 0};
         if (cm.module && g_cov.img.width == w && g_cov.img.height == h && colors[0]->fmt.kind == FormatInfo::FLOAT) {
             colors[cm.location] = &g_cov;
             colorSlices[cm.location] = 0;

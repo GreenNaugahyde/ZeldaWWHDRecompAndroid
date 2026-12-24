@@ -33,6 +33,14 @@ inline void putf32(uint8_t* p, float f) {
     put32(p, u);
 }
 
+// `n` bytes at `o` of `c`, or Error (the GameCube side comes from the player's files: never read past them)
+inline const uint8_t* at(const Bytes& c, size_t o, size_t n) {
+    if (o > c.size() || n > c.size() - o) throw Error("model data out of range");
+    return c.data() + o;
+}
+
+// (at most kYaz0Max bytes unpacked: a damaged header must not ask for gigabytes)
+constexpr uint32_t kYaz0Max = 256u << 20;
 Bytes yaz0_decode(const Bytes& in);
 // greedy matches from hash chains over the 4 KB window, as Nintendo's own files; `align` goes into the header
 Bytes yaz0_encode(const Bytes& in, uint32_t align);

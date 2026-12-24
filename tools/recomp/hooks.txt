@@ -251,3 +251,5 @@
 02838148  # J3DUClipper::clip: on j3dSys's view, the exact camera on blended logic passes (interp.cpp)
 025626A4  # dScnKy_env_light_c::settingTevStruct passes without logic keep the light state (interp.cpp)
 025D6CE8  # fopAcM_cullingCheck: exact camera on blended logic passes (interp.cpp)
+027824A8  # agl::pfx::DepthOfField draw: no near / far blur with Depth of field off (depth_of_field.cpp)
+0277C578  # agl FilterAA draw (the game's FXAA step): no smoothing with Edge smoothing off (game_fxaa.cpp)

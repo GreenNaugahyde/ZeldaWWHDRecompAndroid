@@ -17,6 +17,9 @@ constexpr uint32_t kSupportedEntryPoint = 0x028EA120;  // cking.rpx of the USA r
 // code_base_key: all of that; code_cache_key adds the mod packs' code patch (packs.h).
 // `features`: another device's CPU features (code compiled here for it, PadActivity); "" = this device's
 std::string code_base_key(const std::string& rpxPath, const std::string& features = "");
+// for each module's own name (compile.cpp): the same without the hook lists, the hot list and the address map, whose
+// parts a module depends on are hashed with its functions there (a new hook then recompiles only its module)
+std::string code_module_key(const std::string& rpxPath, const std::string& features = "");
 std::string code_cache_key(const std::string& rpxPath, const std::string& features = "");
 // The cache holds object files named by a hash of their content (compile.h) and one manifest per
 // code_cache_key (set_<sha1 of the key>: the key and its object files), so switching mod packs back

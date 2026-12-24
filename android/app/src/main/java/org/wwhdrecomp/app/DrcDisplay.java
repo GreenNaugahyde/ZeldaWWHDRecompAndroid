@@ -127,6 +127,21 @@ final class DrcDisplay implements DisplayManager.DisplayListener {
         else Native.setDrcAspect(fill && s != null && s.w > 0 && s.h > 0 ? s.w / (float) s.h : 0);
     }
 
+    // the soft keyboard is open on the second display (dual-screen devices that put it on the lower screen, such as
+    // the Retroid Pocket Duo): a presentation lies above the keyboard's window there and would hide it, so the
+    // picture steps aside (its window hidden, its surface let go) until the text is in
+    private boolean imeAside;
+
+    /** the soft keyboard is (true) or is no longer (false) on the second display */
+    void setImeAside(boolean aside) {
+        if (aside == imeAside) return;
+        imeAside = aside;
+        Screen s = screen;
+        if (s == null) return;
+        if (aside) s.hide();
+        else s.show();
+    }
+
     void release() {
         wanted = false;
         update();
@@ -155,6 +170,7 @@ final class DrcDisplay implements DisplayManager.DisplayListener {
                 });
                 screen = s;
                 s.show();
+                if (imeAside) s.hide();  // (made while the keyboard is on that display)
                 listener.onDrcDisplayChanged(true);
             } catch (WindowManager.InvalidDisplayException e) {
                 screen = null;  // removed meanwhile

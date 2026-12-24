@@ -125,6 +125,10 @@
     <string name="opt_ao_hires">Глубина окклюзии в полном размере</string>
     <string name="opt_area_blur">Плавное размытие при высоком разрешении</string>
     <string name="opt_area_blur_hint">Выше 1.5× разрешения размытие света и свечения игры остаётся таким же крупным, как при 720p — без мелкой сетки вокруг объектов на земле</string>
+    <string name="opt_depth_of_field">Глубина резкости</string>
+    <string name="opt_depth_of_field_hint">Размытие далёких предметов, а в некоторых сценах и близких. Выкл.: всё резкое</string>
+    <string name="opt_game_fxaa">Сглаживание краёв</string>
+    <string name="opt_game_fxaa_hint">Собственное сглаживание игры. Выкл.: резче, но заметнее «лесенки»; лучше при высоком разрешении</string>
     <string name="opt_bloom">Сила блуминга</string>
     <string name="opt_bloom_hint">Свечение вокруг ярких участков. 100% — как в оригинальной игре</string>
     <string name="opt_distant_shadows">Дальние тени</string>
@@ -273,6 +277,13 @@
     <string name="opt_hearts_combat_hint">Сердца скрыты, пока меч убран, и появляются, когда он вынут, когда Линк получает урон или лечится; шкала магии показывается сама, пока магия используется</string>
     <string name="opt_import">Импорт сохранений</string>
     <string name="opt_import_hint">Восстановить их из файлов; импортированное сохранение игры перезапускает игру</string>
+    <string name="opt_earlier">Прежние сохранения</string>
+    <string name="opt_earlier_hint">Вернуться к прежней версии сохранения игры (приложение хранит последние 5, с промежутком не меньше 10 минут)</string>
+    <string name="earlier_none">Пока нет: приложение оставляет копию, когда игра записывает сохранение поверх старого.</string>
+    <string name="earlier_ask">Вернуться к этому сохранению? Оно заменит все три файла игры, и игра перезапустится. Текущее сохранение останется в этом списке. Сохранения в слотах и снимки не изменятся.</string>
+    <string name="earlier_go">Вернуться</string>
+    <string name="save_failed_title">Не сохранено</string>
+    <string name="save_failed">Игра не смогла записать сохранение, даже если сообщает, что сохранилась. Предыдущее сохранение осталось.\n\nОсвободите место в памяти и сохранитесь снова.</string>
     <string name="opt_interp">Частота кадров</string>
     <string name="opt_interp_hint">Интерполяция кадров: промежуточные кадры из 30 fps игры. Нужен быстрый CPU; где кадр не успевает, он пропускается и игра держит свою скорость. 60 fps (генерация): каждый второй кадр строится на GPU из предыдущего, нагрузка на CPU мала</string>
     <string name="opt_invert_camera_y">Инвертировать камеру вверх/вниз</string>
@@ -376,7 +387,11 @@
     <string name="opt_music_volume">Громкость музыки</string>
     <string name="opt_music_volume_hint">Музыка игры: от тишины до вдвое громче</string>
     <string name="opt_effects_volume">Громкость звуков</string>
-    <string name="opt_effects_volume_hint">Всё, кроме музыки: шаги, мечи, голоса, море и ветер</string>
+    <string name="opt_effects_volume_hint">Всё, кроме музыки, голосов и окружения: шаги, мечи, предметы, меню</string>
+    <string name="opt_voices_volume">Громкость голосов</string>
+    <string name="opt_voices_volume_hint">Возгласы Линка и остальных: от тишины до вдвое громче</string>
+    <string name="opt_ambience_volume">Громкость окружения</string>
+    <string name="opt_ambience_volume_hint">Море, ветер, прибой и лава: от тишины до вдвое громче</string>
     <string name="opt_volume_off">Выкл.</string>
     <string name="opt_gamepad_sounds">Звуки GamePad</string>
     <string name="opt_gamepad_sounds_hint">Звуки, которые Wii U играет только через динамик GamePad: его меню, смена предметов, сохранение, а также звуки меню настроек</string>
@@ -526,7 +541,7 @@
     <string name="opt_page_screen">Экраны</string>
     <string name="opt_page_screen_hint">Широкий экран, угол обзора, соотношение сторон, экраны ТВ и GamePad</string>
     <string name="opt_page_advanced">Дополнительно</string>
-    <string name="opt_page_advanced_hint">Драйвер GPU, VSync, поток записи команд, кэш шейдеров</string>
+    <string name="opt_page_advanced_hint">Драйвер GPU, VSync, поток записи команд, ядра процессора, кэш шейдеров</string>
     <string name="opt_page_songs">Песни</string>
     <string name="opt_page_songs_hint">Повтор, пение в микрофон, кнопки проигрывания</string>
     <string name="opt_progress">Прогресс игры</string>
@@ -838,6 +853,11 @@
     <string name="opt_quit">Выход</string>
     <string name="opt_record_thread">Поток записи команд</string>
     <string name="opt_record_thread_hint">Второй поток CPU готовит работу для GPU: на большинстве устройств быстрее, на некоторых медленнее (например, Snapdragon 855)</string>
+    <string name="opt_avoid_fastest_cores">Не занимать самые быстрые ядра</string>
+    <string name="opt_avoid_fastest_cores_hint">Меньше нагрев и расход заряда на некоторых устройствах: игра не использует самые быстрые ядра процессора. Выключите, если игра стала медленнее</string>
+    <string name="avoid_fastest_cores_equal">На этом устройстве не нужно: все ядра одинаково быстрые</string>
+    <string name="avoid_fastest_cores_small">Недоступно на этом устройстве: без самых быстрых ядер игра была бы слишком медленной</string>
+    <string name="avoid_fastest_cores_unknown">Недоступно на этом устройстве: система не сообщает скорость ядер</string>
     <string name="opt_vsync">VSync</string>
     <string name="opt_vsync_hint">Каждый кадр ждёт обновления экрана. Включайте, если картинка сильно дёргается или превращается в слайд-шоу; может добавить небольшую задержку ввода. Выкл.: синхронизацию задаёт только генерация кадров</string>
     <string name="st_touch_title">Новое сенсорное управление</string>
@@ -1846,4 +1866,38 @@
     <string name="pad_cast_pick">Эти ждут стать экраном. Выберите: он подключится к этому устройству.</string>
     <string name="pad_cast_sent">Предложение %1$s стать экраном…</string>
     <string name="pad_cast_failed">%1$s не ответил. Его страница поиска ещё открыта?</string>
+    <string name="hint_mg_warpmap">*Коснитесь вихря*, чтобы выбрать, куда плыть.\n*Коснитесь снова*, чтобы отправиться!</string>
+    <string name="opt_button_ring">Ободки кнопок</string>
+    <string name="opt_button_ring_compass">Компас</string>
+    <string name="opt_button_ring_clock">Лунные часы</string>
+    <string name="opt_button_ring_hint">Круглые кнопки и стик в бронзовом ободке: как у компаса на экране плавания (толстый) или у его лунных часов (тонкий)</string>
+    <string name="opt_grass">Дальность прорисовки травы</string>
+    <string name="opt_grass_hint">Высокая трава вдали от камеры не рисуется. Сильно снижает нагрузку в густой траве, например в Лесной гавани, на слабых телефонах</string>
+    <string name="save_page">Страница %1$d / %2$d</string>
+    <string name="opt_save_pages">Страницы сохранений</string>
+    <string name="opt_save_pages_hint">На экране выбора файла ◀ и ▶ (L и R на контроллере, X для +) листают страницы по три файла сохранения. Выкл.: остаётся текущая страница, остальные сохраняются. + на панели добавляет страницу.</string>
+    <string name="file_target">Изменения относятся к: %1$s</string>
+    <string name="file_page">Страница %1$d</string>
+    <string name="file_empty">пусто</string>
+    <string name="file_page_row">Страница</string>
+    <string name="file_page_row_hint">Чьи файлы меняют настройки ниже. Игра остаётся на своей странице</string>
+    <string name="file_in_use">используется</string>
+    <string name="page_loading">Загрузка: %1$s, файл %2$d…</string>
+    <string name="opt_ask_game">Спрашивать при запуске, какую игру начать</string>
+    <string name="opt_ask_game_hint">Если есть рандомизированные или сетевые игры: вопрос перед началом игры. Выкл.: запускается последняя игра; остальные — страницы на экране выбора файла</string>
+    <string name="opt_ask_game_hint_rando">Если есть рандомизированные игры: вопрос перед началом игры. Выкл.: запускается последняя игра; остальные — страницы на экране выбора файла</string>
+    <string name="pages_manage">Управление страницами</string>
+    <string name="pages_manage_hint">Страницы, добавленные кнопкой + на экране выбора файла; удалите ненужные</string>
+    <string name="pages_manage_about">На каждой странице три файла сохранения. Коснитесь страницы, чтобы удалить её. Текущая страница остаётся: сначала перейдите на другую на экране выбора файла.</string>
+    <string name="pages_delete_title">Удалить страницу %1$d?</string>
+    <string name="pages_delete_message">Её файлы сохранения (%1$s), сохранения в слотах и настройки для этих файлов будут удалены навсегда. Следующие страницы сдвинутся на одну вверх.</string>
+    <string name="pages_delete">Удалить</string>
+    <string name="pages_in_use">Это текущая страница. Сначала перейдите на другую на экране выбора файла.</string>
+    <string name="pages_busy">Недоступно, пока экран выбора файла показывает файлы другой игры.</string>
+    <string-array name="grass_distances">
+        <item>Вся (оригинал)</item>
+        <item>Далеко</item>
+        <item>Средне</item>
+        <item>Близко</item>
+    </string-array>
 </resources>

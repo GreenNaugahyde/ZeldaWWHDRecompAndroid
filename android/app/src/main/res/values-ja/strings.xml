@@ -126,6 +126,10 @@
     <string name="opt_ao_hires">フルサイズのオクルージョン深度</string>
     <string name="opt_area_blur">高解像度での滑らかなぼかし</string>
     <string name="opt_area_blur_hint">1.5倍を超える解像度で、ゲームの光とブルームのぼかしが720pと同じ範囲を覆います。地面の物の周りに細かい格子が出ません</string>
+    <string name="opt_depth_of_field">被写界深度</string>
+    <string name="opt_depth_of_field_hint">遠くのもの、場面によっては近くのものをぼかすゲームの効果。オフ：全体がくっきりします</string>
+    <string name="opt_game_fxaa">輪郭をなめらかに</string>
+    <string name="opt_game_fxaa_hint">ゲーム本来の輪郭の補正。オフ：くっきりしますが、ギザギザが目立ちます。高解像度向きです</string>
     <string name="opt_aspect">アスペクト比</string>
     <string name="opt_auto_slot">オートセーブ %1$d</string>
     <string name="opt_auto_state">自動ステートセーブ</string>
@@ -270,6 +274,13 @@
     <string name="opt_hearts_combat_hint">剣をしまっている間はハートが消え、剣をぬく、リンクがダメージを受ける、または回復すると現れます。魔法を使っている間は魔法メーターだけが表示されます</string>
     <string name="opt_import">セーブを読み込む</string>
     <string name="opt_import_hint">ファイルから元にもどします。読み込んだセーブデータはゲームを再起動します</string>
+    <string name="opt_earlier">前のセーブ</string>
+    <string name="opt_earlier_hint">ゲームのセーブデータを前のものにもどします（10分以上あけて、最新の5つまで残ります）</string>
+    <string name="earlier_none">まだありません。ゲームが前のセーブに上書きするとき、コピーが残ります。</string>
+    <string name="earlier_ask">このセーブにもどしますか？ ゲームの3つのファイルがすべて置きかわり、ゲームが再起動します。今のセーブはこの一覧に残ります。ステートと写真はそのままです。</string>
+    <string name="earlier_go">もどす</string>
+    <string name="save_failed_title">セーブできませんでした</string>
+    <string name="save_failed">ゲームが「セーブした」と表示しても、セーブデータは書きこめていません。前のセーブは残っています。\n\nストレージの空きを作って、もう一度セーブしてください。</string>
     <string name="opt_interp">フレームレート</string>
     <string name="opt_interp_hint">フレーム補間：ゲームの30fpsから中間フレームを作ります。速いCPUが必要です。間に合わないフレームは省かれ、ゲームの速さは保たれます。60 fps（生成）：1フレームおきにGPUが直前のフレームから作ります。CPUの負担は小さいです</string>
     <string name="opt_invert_camera_y">カメラの上下を反転</string>
@@ -373,7 +384,11 @@
     <string name="opt_music_volume">BGMの音量</string>
     <string name="opt_music_volume_hint">ゲームの音楽：無音から2倍の大きさまで</string>
     <string name="opt_effects_volume">効果音の音量</string>
-    <string name="opt_effects_volume_hint">音楽以外のすべて：足音、剣、声、海と風</string>
+    <string name="opt_effects_volume_hint">音楽、声、環境音以外のすべて：足音、剣、アイテム、メニュー</string>
+    <string name="opt_voices_volume">声の音量</string>
+    <string name="opt_voices_volume_hint">リンクやほかの人の掛け声：無音から2倍の大きさまで</string>
+    <string name="opt_ambience_volume">環境音の音量</string>
+    <string name="opt_ambience_volume_hint">海、風、波打ちぎわ、溶岩の音：無音から2倍の大きさまで</string>
     <string name="opt_volume_off">オフ</string>
     <string name="opt_gamepad_sounds">Wii U GamePadの音</string>
     <string name="opt_gamepad_sounds_hint">Wii UがGamePadのスピーカーだけで鳴らす音:メニュー、アイテムの切り替え、セーブ。オプションメニューの音も</string>
@@ -525,7 +540,7 @@
     <string name="opt_page_screen">画面</string>
     <string name="opt_page_screen_hint">ワイド画面、視野、アスペクト比、テレビとGamePadの画面</string>
     <string name="opt_page_advanced">詳細</string>
-    <string name="opt_page_advanced_hint">GPUドライバー、VSync、記録スレッド、シェーダーキャッシュ</string>
+    <string name="opt_page_advanced_hint">GPUドライバー、VSync、記録スレッド、CPUコア、シェーダーキャッシュ</string>
     <string name="opt_page_songs">歌</string>
     <string name="opt_page_songs_hint">もう一度演奏、マイクで歌う、再生ボタン</string>
     <string name="opt_progress">ゲームの進み具合</string>
@@ -835,6 +850,11 @@
     <string name="opt_quit">おわる</string>
     <string name="opt_record_thread">コマンド記録スレッド</string>
     <string name="opt_record_thread_hint">2つ目のCPUスレッドがGPUの作業を準備します：ほとんどの端末で速く、一部では遅くなります（例：Snapdragon 855）</string>
+    <string name="opt_avoid_fastest_cores">最速コアを使わない</string>
+    <string name="opt_avoid_fastest_cores_hint">一部の端末で発熱と電池の消費をおさえます。ゲームはCPUの最も速いコアを使いません。動作が遅くなる場合はオフにしてください</string>
+    <string name="avoid_fastest_cores_equal">この端末では必要ありません。すべてのコアが同じ速さです</string>
+    <string name="avoid_fastest_cores_small">この端末では使えません。最も速いコアがないと、ゲームが遅くなりすぎます</string>
+    <string name="avoid_fastest_cores_unknown">この端末では使えません。コアの速さをシステムから読み取れません</string>
     <string name="opt_vsync">VSync</string>
     <string name="opt_vsync_hint">各フレームが画面のリフレッシュを待ちます。お使いの端末で映像がひどくカクついたり、スライドショーのようになる場合はオンにしてください。操作がわずかに遅れることがあります。オフ：フレーム生成の使用時のみ</string>
     <string name="st_touch_title">新しいタッチ操作</string>
@@ -2151,4 +2171,8 @@
     <string name="pages_delete">削除</string>
     <string name="pages_in_use">これは使用中のページです。先にファイル選択画面で別のページに移ってください。</string>
     <string name="pages_busy">ファイル選択画面に別のゲームのファイルが表示されている間はできません。</string>
+    <string name="opt_bloom">ブルームの強さ</string>
+    <string name="opt_bloom_hint">明るい部分のまわりの光。100%で元のゲームと同じです</string>
+    <string name="opt_distant_shadows">遠くの影</string>
+    <string name="opt_distant_shadows_hint">遠くにある影です。オフ：森や広い場所でGPUの負担がへります（性能の低いスマートフォン向け）</string>
 </resources>

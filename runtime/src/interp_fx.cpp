@@ -46,6 +46,7 @@
 
 #include "guest_addr.h"
 #include "hud.h"
+#include "interp_anm_blended.h"
 #include "interp_chain.h"
 #include "interp_pacing.h"
 #include "mods/mods.h"
@@ -286,7 +287,7 @@ struct AnmRec {
     uint64_t pass = 0;
 };
 std::unordered_map<uint32_t, AnmRec> g_anm, g_anm_before;  // (before: blended record pass)
-std::vector<uint32_t> g_anm_blended;  // animators evaluated at a blended frame since the last logic pass
+interp::AnmBlended g_anm_blended;  // animators evaluated at a blended frame since the last logic step (interp_anm_blended.h)
 struct { uint32_t blended = 0, wrapped = 0, jumped = 0; } g_astats;
 
 // frame at t between a (drawn at step S) and b (step S+1); returns b when it is not a small step
@@ -1426,7 +1427,7 @@ extern "C" void hook_027DF40C(Cpu* c) {
     stf32(ts, mid);
     f_027DF40C_orig(c);
     stf32(ts, cur);  // the evaluator's cache (+0x28) keeps mid, so the next exact frame re-evaluates
-    if (g_anm_blended.size() < 4096) g_anm_blended.push_back(anm);
+    g_anm_blended.push(anm, interp::logic_steps());
 }
 // Before the next step's logic (interp.cpp, start of a logic pass): animators whose last evaluation
 // in the step was a blended one (no exact evaluation followed: their caller evaluates only when it
@@ -1437,14 +1438,14 @@ namespace interp {
 void fx_anm_settle(Cpu* c) {
     static const bool off = getenv("WWHD_INTERP_ANM_SETTLE") && !atoi(getenv("WWHD_INTERP_ANM_SETTLE"));
     if (g_anm_blended.empty()) return;
-    std::vector<uint32_t> list;
-    list.swap(g_anm_blended);
-    if (off || true60::enabled()) return;
+    std::vector<uint32_t> list = g_anm_blended.take(interp::logic_steps());  // (none if a step ran since: upstream #1112)
+    if (off || true60::enabled() || list.empty()) return;
     std::sort(list.begin(), list.end());
     list.erase(std::unique(list.begin(), list.end()), list.end());
     const Cpu saved = *c;
     int settled = 0;
     for (uint32_t anm : list) {
+        if (anm < 0x10000000 || anm >= 0x50000000) continue;
         const uint32_t ts = ld32(anm);
         if (ts < 0x10000000 || ts >= 0x50000000) continue;
         if (ld32(anm + 0x28) == ld32(ts)) continue;  // (evaluated at the exact frame since)

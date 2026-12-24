@@ -126,6 +126,10 @@
     <string name="opt_ao_hires">Profundidad de oclusión a tamaño completo</string>
     <string name="opt_area_blur">Desenfoque suave en alta resolución</string>
     <string name="opt_area_blur_hint">Por encima de 1,5x, el desenfoque de luz y resplandor del juego cubre lo mismo que a 720p: sin rejilla fina alrededor de lo que está en el suelo</string>
+    <string name="opt_depth_of_field">Profundidad de campo</string>
+    <string name="opt_depth_of_field_hint">El desenfoque del juego en lo lejano y, en algunas escenas, en lo cercano. No: todo nítido</string>
+    <string name="opt_game_fxaa">Suavizado de bordes</string>
+    <string name="opt_game_fxaa_hint">El suavizado de bordes del propio juego. No: más nítido, con más dientes de sierra; mejor en alta resolución</string>
     <string name="opt_aspect">Relación de aspecto</string>
     <string name="opt_auto_slot">Guardado automático %1$d</string>
     <string name="opt_auto_state">Estado de guardado automático</string>
@@ -270,6 +274,13 @@
     <string name="opt_hearts_combat_hint">Los corazones desaparecen mientras la espada está guardada y aparecen al desenvainarla, cuando Link recibe daño o cuando se cura; la barra de magia aparece sola mientras se usa magia</string>
     <string name="opt_import">Importar partidas</string>
     <string name="opt_import_hint">Restaurarlas desde sus archivos; una partida importada reinicia el juego</string>
+    <string name="opt_earlier">Partidas anteriores</string>
+    <string name="opt_earlier_hint">Volver a una versión anterior de la partida (la aplicación guarda las 5 últimas, con al menos 10 minutos entre ellas)</string>
+    <string name="earlier_none">Todavía ninguna: la aplicación guarda una copia cuando el juego guarda sobre una partida anterior.</string>
+    <string name="earlier_ask">¿Volver a esta partida? Sustituye los tres archivos del juego y el juego se reinicia. La partida actual queda en esta lista. Los estados y las fotos no cambian.</string>
+    <string name="earlier_go">Volver</string>
+    <string name="save_failed_title">No se ha guardado</string>
+    <string name="save_failed">El juego no ha podido escribir la partida, aunque diga que la ha guardado. Tu partida anterior sigue ahí.\n\nLibera espacio de almacenamiento y vuelve a guardar.</string>
     <string name="opt_interp">Tasa de fotogramas</string>
     <string name="opt_interp_hint">Interpolación de fotogramas: fotogramas intermedios a partir de los 30 fps del juego. Necesita una CPU rápida; un fotograma que no llega a tiempo se omite y el juego mantiene su velocidad. 60 fps (generados): uno de cada dos fotogramas lo crea la GPU a partir del anterior, ligero para la CPU</string>
     <string name="opt_invert_camera_y">Invertir cámara arriba/abajo</string>
@@ -373,7 +384,11 @@
     <string name="opt_music_volume">Volumen de la música</string>
     <string name="opt_music_volume_hint">La música del juego, desde silencio hasta el doble</string>
     <string name="opt_effects_volume">Volumen de los efectos</string>
-    <string name="opt_effects_volume_hint">Todo menos la música: pasos, espadas, voces, el mar y el viento</string>
+    <string name="opt_effects_volume_hint">Todo menos la música, las voces y el ambiente: pasos, espadas, objetos, menús</string>
+    <string name="opt_voices_volume">Volumen de las voces</string>
+    <string name="opt_voices_volume_hint">Link y todos los que gritan algo, desde silencio hasta el doble</string>
+    <string name="opt_ambience_volume">Volumen del ambiente</string>
+    <string name="opt_ambience_volume_hint">El mar, el viento, la orilla y la lava, desde silencio hasta el doble</string>
     <string name="opt_volume_off">Apagado</string>
     <string name="opt_gamepad_sounds">Sonidos del GamePad</string>
     <string name="opt_gamepad_sounds_hint">Los sonidos que la Wii U reproduce solo en el altavoz del GamePad: sus menús, cambiar objetos, guardar; también los sonidos del menú de opciones</string>
@@ -525,7 +540,7 @@
     <string name="opt_page_screen">Pantallas</string>
     <string name="opt_page_screen_hint">Panorámica, campo de visión, relación de aspecto, pantallas TV y GamePad</string>
     <string name="opt_page_advanced">Avanzado</string>
-    <string name="opt_page_advanced_hint">Controlador de GPU, VSync, hilo de grabación, caché de shaders</string>
+    <string name="opt_page_advanced_hint">Controlador de GPU, VSync, hilo de grabación, núcleos del procesador, caché de shaders</string>
     <string name="opt_page_songs">Canciones</string>
     <string name="opt_page_songs_hint">Repetir, cantar al micrófono, botones de reproducción</string>
     <string name="opt_progress">Progreso</string>
@@ -835,6 +850,11 @@
     <string name="opt_quit">Salir</string>
     <string name="opt_record_thread">Hilo de grabación de comandos</string>
     <string name="opt_record_thread_hint">Un segundo hilo de la CPU prepara el trabajo de la GPU: más rápido en la mayoría de dispositivos, más lento en algunos (p. ej. Snapdragon 855)</string>
+    <string name="opt_avoid_fastest_cores">Evitar los núcleos más rápidos</string>
+    <string name="opt_avoid_fastest_cores_hint">Menos calor y consumo de batería en algunos dispositivos: el juego deja libres los núcleos más rápidos del procesador. Desactívalo si el juego va más lento</string>
+    <string name="avoid_fastest_cores_equal">No hace falta en este dispositivo: todos sus núcleos son igual de rápidos</string>
+    <string name="avoid_fastest_cores_small">No disponible en este dispositivo: sin sus núcleos más rápidos, el juego iría demasiado lento</string>
+    <string name="avoid_fastest_cores_unknown">No disponible en este dispositivo: el sistema no indica la velocidad de sus núcleos</string>
     <string name="opt_vsync">VSync</string>
     <string name="opt_vsync_hint">Cada fotograma espera al refresco de la pantalla. Actívalo si la imagen da muchos tirones o se convierte en una presentación de diapositivas en tu dispositivo; puede añadir un ligero retraso en los controles. Desactivado: solo con la generación de fotogramas</string>
     <string name="st_touch_title">Nuevos controles táctiles</string>
@@ -2152,4 +2172,8 @@
     <string name="pages_delete">Borrar</string>
     <string name="pages_in_use">Esta es la página en uso. Pasa antes a otra página en la selección de archivo.</string>
     <string name="pages_busy">No mientras la selección de archivo muestre los archivos de otro juego.</string>
+    <string name="opt_bloom">Intensidad del bloom</string>
+    <string name="opt_bloom_hint">Resplandor alrededor de las zonas claras. 100% es como en el juego original</string>
+    <string name="opt_distant_shadows">Sombras lejanas</string>
+    <string name="opt_distant_shadows_hint">Las sombras lejanas. Desactivado: menos trabajo para la GPU en bosques y zonas abiertas, para teléfonos menos potentes</string>
 </resources>

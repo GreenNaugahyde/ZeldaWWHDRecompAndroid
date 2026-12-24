@@ -17,6 +17,7 @@
 
 #include "../mods/coop_names.h"
 #include "guest_addr.h"
+#include "mods/message_fallback.h"
 #include "mods/mods.h"
 #include "runtime.h"
 
@@ -124,7 +125,7 @@ void step(Cpu* c) {
 extern "C" void hook_025F50E8(Cpu* c) {
     using namespace android_say;
     const uint32_t out = c->r[4];
-    f_025F50E8_orig(c);
+    mods::message_fallback::get_message(c);  // (upstream #740: a stand-in where the text has no such message)
     if (!g.armed || g.keyed || !g.buffer || ld32(out + kMsgNumber) != kCarrier) return;
     const uint32_t set = ld32(out + kMsgSet);
     if (!set) return;
@@ -145,5 +146,6 @@ extern "C" void hook_0273A2E8(Cpu* c) {
         c->r[3] = g.buffer;
         return;
     }
+    if (mods::message_fallback::stand_in_text(c)) return;
     f_0273A2E8_orig(c);
 }

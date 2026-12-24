@@ -348,7 +348,10 @@ final class ModPacks {
         try (android.os.ParcelFileDescriptor pfd = cr.openFileDescriptor(uri, "r")) {
             if (pfd == null) throw new IOException("cannot open " + name);
             String err = Native.extractModArchive(pfd.getFd(), stage.getAbsolutePath());
-            if (err != null) throw new IOException(err);
+            if (err != null) {
+                deleteTree(stage);  // (what was unpacked so far: up to gigabytes)
+                throw new IOException(err);
+            }
         }
         String base0 = clean(name.replaceAll("(?i)\\.(zip|rar|7z)$", ""));
         List<String> out = new ArrayList<>();

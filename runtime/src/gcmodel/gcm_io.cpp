@@ -7,6 +7,7 @@ namespace gcmodel {
 Bytes yaz0_decode(const Bytes& d) {
     if (d.size() < 16 || memcmp(d.data(), "Yaz0", 4)) throw Error("not Yaz0");
     const uint32_t size = be32(&d[4]);
+    if (size > kYaz0Max) throw Error("Yaz0 file too big");
     Bytes out;
     out.reserve(size);
     size_t p = 16;
@@ -118,6 +119,7 @@ Sarc sarc_parse(const Bytes& d) {
     const size_t p = s.headerLen;
     if (p + 12 > d.size() || memcmp(&d[p], "SFAT", 4)) throw Error("SARC without SFAT");
     const uint16_t n = be16(&d[p + 6]);
+    if (p + 12 + (size_t)n * 16 > d.size()) throw Error("SARC table out of range");
     const size_t nt = p + 12 + (size_t)n * 16 + 8;
     for (uint16_t i = 0; i < n; i++) {
         const uint8_t* e = &d[p + 12 + i * 16];

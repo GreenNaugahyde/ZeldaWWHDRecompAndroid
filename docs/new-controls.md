@@ -617,7 +617,7 @@ Defaults in brackets.
 
 **Game**: Game language · Menu language (English) · Quick doors · Fast scene changes · Fast forward cutscenes · Fast forward
 dialogues · Hold to go on in talks (on), Fast forward while held (off) · Album pages (off) · Picto subjects (on) · Mail pictos at postboxes (on), Same day delivery
-(off) · Link's clothes (As in the story) · Music volume (100 %) · Sound effects volume (100 %) · GamePad sounds (on) · Skip the title screen (off) · Game progress (Percent on screen
+(off) · Link's clothes (As in the story) · Music volume (100 %) · Sound effects volume (100 %) · Voices volume (100 %) · Ambience volume (100 %) · GamePad sounds (on) · Skip the title screen (off) · Game progress (Percent on screen
 (off), Show, Map) · Achievements (Pop-up on screen (on), Link holds it up (on), Jingle (on), Jingle volume (70 %),
 Earn with cheats (off), Pop-ups in every save game, Reset) · **Songs**: Replay conducted songs (off), Sing the songs (off), Mic button (on), Play
 buttons in the song list (on), Play button in song scenes (on)
@@ -628,7 +628,7 @@ wall · Faster running / swimming / climbing / sidling · Deku Leaf: wave to ris
 
 **Graphics**: Preset · Find the best settings · Rendering resolution · Frame rate · Frame generation ·
 **Resolution & upscaling** (Dynamic resolution, Upscaling, Display resolution) · **Picture quality**
-(Ambient occlusion, Full-size occlusion depth, Smooth blur at high resolution (on), 16× anisotropic filtering) · **Screens** (Widescreen,
+(Ambient occlusion, Full-size occlusion depth, Smooth blur at high resolution (on), 16× anisotropic filtering, Depth of field (on), Edge smoothing (on)) · **Screens** (Widescreen,
 Field of view, Aspect ratio, GamePad screen and picture with a second display, Screen layout) ·
-**Performance overlay** · **Advanced** (GPU driver, VSync, Command recording thread, Delete shader
-cache)
+**Performance overlay** · **Advanced** (GPU driver, VSync, Command recording thread, Keep off the fastest cores (off),
+Delete shader cache)

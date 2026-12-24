@@ -1779,6 +1779,9 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         OnlineGames.applyPending(this);
         Native.setOption("ao_mode", prefs.getInt("ao_mode", Native.getOption("ao_mode")));
         Native.setOption("ao_hires", prefs.getBoolean("ao_hires", Native.getOption("ao_hires") != 0) ? 1 : 0);
+        Native.setOption("depth_of_field", prefs.getBoolean("depth_of_field", Native.getOption("depth_of_field") != 0) ? 1 : 0);
+        Native.setOption("game_fxaa", prefs.getBoolean("game_fxaa", Native.getOption("game_fxaa") != 0) ? 1 : 0);
+        Native.setOption("avoid_fastest_cores", prefs.getBoolean("avoid_fastest_cores", Native.getOption("avoid_fastest_cores") != 0) ? 1 : 0);
         Native.setOption("area_blur", prefs.getBoolean("area_blur", Native.getOption("area_blur") != 0) ? 1 : 0);
         Native.setOption("bloom_strength", prefs.getInt("bloom_strength", Native.getOption("bloom_strength")));
         Native.setOption("distant_shadows", prefs.getBoolean("distant_shadows", Native.getOption("distant_shadows") != 0) ? 1 : 0);
@@ -1828,6 +1831,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         Native.setOption("gamepad_sounds", prefs.getBoolean("gamepad_sounds", true) ? 1 : 0);
         Native.setOption("music_volume", prefs.getInt("music_volume", 100));
         Native.setOption("effects_volume", prefs.getInt("effects_volume", 100));
+        if (!prefs.contains("voices_volume"))  // until 0.9.9f the effects volume was theirs too: they start at it
+            prefs.edit().putInt("voices_volume", prefs.getInt("effects_volume", 100))
+                    .putInt("ambience_volume", prefs.getInt("effects_volume", 100)).apply();
+        Native.setOption("voices_volume", prefs.getInt("voices_volume", 100));
+        Native.setOption("ambience_volume", prefs.getInt("ambience_volume", 100));
         Native.setOption("mod_swim_speed", prefs.getInt("mod_swim_speed", 100));
         Native.setOption("mod_run_mode", moveMode("mod_run"));
         Native.setOption("mod_swim_mode", moveMode("mod_swim"));
@@ -5271,6 +5279,26 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         });
     }
 
+    private GameDialog saveFailedDialog;
+
+    /** a save of the game could not be written (Native.saveFailed). The game itself says it has saved: a dialog, not a toast */
+    void saveFailed() {
+        if (isFinishing() || isDestroyed() || saveFailedDialog != null && saveFailedDialog.isShowing()) return;
+        saveFailedDialog = new GameDialog(this).title(R.string.save_failed_title).message(R.string.save_failed).button(R.string.opt_ok, null);
+        saveFailedDialog.show();
+    }
+
+    /** Options > Saves > Earlier saves: the chosen one in place; the running game would write its own back: restart at once */
+    void useEarlierSave(File save, File from) {
+        try {
+            Backup.useEarlier(save, from);
+        } catch (java.io.IOException e) {
+            info(getString(R.string.backup_failed, e.getMessage()));
+            return;
+        }
+        restartApp();
+    }
+
     // the resolution applies to render targets as the game creates them: start a fresh process
     private void restartApp() { restartApp(false); }
 
@@ -5287,6 +5315,15 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     // ------------------------------------------------------------------ software keyboard
+    /** the device shows the soft keyboard on its second screen (Retroid's dual-screen setting) */
+    private boolean imeOnSecondDisplay() {
+        try {
+            return android.provider.Settings.System.getInt(getContentResolver(), "ime_show_on_second", 0) == 1;
+        } catch (RuntimeException e) {  // (a setting this app may not read)
+            return false;
+        }
+    }
+
     void showTextInput(String initial, int maxLen) {
         mapper.reset();
         pushInput();
@@ -5330,6 +5367,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                 });
         dlg.setOnDismissListener(d -> {
             if (!answered[0]) Native.textInputDone(false, "");
+            if (drcDisplay != null) drcDisplay.setImeAside(false);  // the GamePad picture back on the second display
             if (padHost != null) padHost.textClosed();
             hideSystemBars();
         });
@@ -5339,8 +5377,18 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         });
         dlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        // dual-screen devices may open the keyboard on the second display, under the GamePad picture there
+        // (DrcDisplay): the picture steps aside while the field is open. Known by the device's setting, else
+        // seen when the keyboard doesn't come to this window (unless a real keyboard is connected: none comes)
+        if (drcDisplay != null && imeOnSecondDisplay()) drcDisplay.setImeAside(true);
         dlg.show();
         edit.requestFocus();
+        edit.postDelayed(() -> {
+            if (!dlg.isShowing() || drcDisplay == null) return;
+            if (getResources().getConfiguration().keyboard == android.content.res.Configuration.KEYBOARD_QWERTY) return;
+            android.view.WindowInsets in = edit.getRootWindowInsets();
+            if (in != null && !in.isVisible(android.view.WindowInsets.Type.ime())) drcDisplay.setImeAside(true);
+        }, 800);
         if (padHost != null)  // a GamePad device: its own field and keyboard (PadActivity.askText)
             padHost.askText(initial, maxLen, getString(R.string.text_message, maxLen), (ok, text) -> {
                 if (ok) edit.setText(text);

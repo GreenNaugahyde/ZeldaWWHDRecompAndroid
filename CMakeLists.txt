@@ -166,7 +166,9 @@ elseif(ANDROID)
     set(${v} 1 CACHE INTERNAL "")
   endforeach()
   # mod pack import (runtime/src/android/archive.cpp): zip, RAR 4/5 and 7z archives, read only, no crypto
-  FetchContent_Declare(libarchive GIT_REPOSITORY https://github.com/libarchive/libarchive.git GIT_TAG v3.7.7 GIT_SHALLOW TRUE)
+  FetchContent_Declare(libarchive URL https://www.libarchive.org/downloads/libarchive-3.8.12.tar.xz
+                       URL_HASH SHA256=eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950
+                       DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
   foreach(opt ENABLE_MBEDTLS ENABLE_NETTLE ENABLE_OPENSSL ENABLE_LIBB2 ENABLE_LZ4 ENABLE_LZO ENABLE_ZSTD ENABLE_BZip2
               ENABLE_LIBXML2 ENABLE_EXPAT ENABLE_PCREPOSIX ENABLE_PCRE2POSIX ENABLE_LIBGCC ENABLE_CNG ENABLE_TAR ENABLE_CPIO ENABLE_CAT
               ENABLE_UNZIP ENABLE_XATTR ENABLE_ACL ENABLE_ICONV ENABLE_TEST ENABLE_INSTALL ENABLE_COVERAGE ENABLE_WERROR)
@@ -175,7 +177,7 @@ elseif(ANDROID)
   set(ENABLE_ZLIB ON CACHE BOOL "" FORCE)
   set(ENABLE_LZMA ON CACHE BOOL "" FORCE)
   set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-  set(CMAKE_POLICY_VERSION_MINIMUM 3.5)  # libarchive 3.7 declares an older minimum, which CMake 4 refuses
+  set(CMAKE_POLICY_VERSION_MINIMUM 3.5)  # libarchive declares an older minimum, which CMake 4 refuses
   FetchContent_MakeAvailable(libarchive)
   unset(CMAKE_POLICY_VERSION_MINIMUM)
 

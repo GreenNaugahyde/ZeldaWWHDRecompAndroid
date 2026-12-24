@@ -2,13 +2,18 @@
 // WWHD_AUDIO_DUMP=file.wav additionally records everything pushed by the game.
 // WWHD_NO_AUDIO=1 skips opening the device (the mix still runs and can be dumped).
 #include <aaudio/AAudio.h>
+#include <sys/system_properties.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <mutex>
+#include <string>
 #include <thread>
 
 #include "audio_out.h"
@@ -61,7 +66,9 @@ void write_wav_header() {
     fflush(g_dump);
 }
 
+std::atomic<uint32_t> g_renders{0};  // times the output asked for sound
 aaudio_data_callback_result_t render(AAudioStream*, void*, void* data, int32_t frames) {
+    g_renders.fetch_add(1, std::memory_order_relaxed);
     auto* out = (int16_t*)data;
     uint32_t r = g_read.load(std::memory_order_relaxed), w = g_write.load(std::memory_order_acquire);
     if (g_flush.exchange(false)) r = w;
@@ -82,20 +89,105 @@ aaudio_data_callback_result_t render(AAudioStream*, void*, void* data, int32_t f
 }
 
 void open_stream();
+void retry_normal();
+bool g_paused = false;  // the app is in the background (g_stream_mutex)
+std::atomic<bool> g_low_latency{true};
 
 // the device went away (headphones unplugged, Bluetooth switch): reopen on another thread, as
 // AAudio requires
 void on_error(AAudioStream*, void*, aaudio_result_t err) {
-    if (err != AAUDIO_ERROR_DISCONNECTED) return;
-    std::thread([] {
+    std::thread([err] {  // (any error: the stream has stopped for good)
         std::lock_guard<std::mutex> lk(g_stream_mutex);
         if (g_stream) {
             AAudioStream_close(g_stream);
             g_stream = nullptr;
         }
         g_active = false;
-        LOG("[audio] output disconnected, reopening");
+        if (g_paused) return;  // opened again on resume
+        LOG("[audio] output gone (%s), reopening", AAudio_convertResultToText(err));
         open_stream();
+        if (!g_stream && !g_low_latency) retry_normal();  // (after a failed low-latency open it retries by itself)
+    }).detach();
+}
+
+// The low-latency output: on some systems it takes the phone's audio service down (seen on a Mi 9 with Android 17: the
+// vendor's audio HAL crashes making the shared buffer, at every start; the open takes ~8 s and
+// often fails: no sound at all). After a failed open the normal output is used for this start. After two starts in
+// a row with a failed or slow open, the next ones go straight to it (once may be chance: a busy phone, a call):
+// counted in no_low_latency_audio with the system build, so a system update tries low latency again.
+const char* kNoLowLatency = "no_low_latency_audio";
+std::string system_build() {
+    char b[PROP_VALUE_MAX] = {};
+    __system_property_get("ro.build.fingerprint", b);
+    return b;
+}
+std::string marker_path() {
+    return config::cache_dir.empty() ? std::string() : config::cache_dir + "/" + kNoLowLatency;
+}
+
+// testing: WWHD_LOW_LATENCY_FAIL=open, start or stall; set (also to none), low latency is tried whatever was counted
+bool low_latency_test(const char* what) {
+    static const char* const fail = getenv("WWHD_LOW_LATENCY_FAIL");
+    return fail && !strcmp(fail, what);
+}
+
+constexpr int kFailedStarts = 2;
+int failed_starts() {
+    std::string build;
+    int n = 0;
+    if (const std::string p = marker_path(); !p.empty()) std::ifstream(p) >> build >> n;
+    return !build.empty() && build == system_build() ? std::max(n, 1) : 0;
+}
+void note_low_latency(bool failed) {  // the first open of this start decides
+    static bool noted = false;
+    const std::string p = marker_path();
+    if (noted || p.empty()) return;
+    noted = true;
+    if (!failed) {
+        unlink(p.c_str());
+        return;
+    }
+    const int n = failed_starts() + 1;
+    std::ofstream(p) << system_build() << " " << n;
+}
+
+void retry_normal() {  // the audio service may still be starting again: a few tries
+    std::thread([] {
+        for (int i = 0; i < 10; i++) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(i ? 1500 : 500));
+            std::lock_guard<std::mutex> lk(g_stream_mutex);
+            if (g_stream || g_paused) return;
+            open_stream();
+            if (g_stream) return;
+        }
+        LOG("[audio] no output: given up");
+    }).detach();
+}
+
+void low_latency_failed() {
+    note_low_latency(true);
+    g_low_latency = false;
+    LOG("[audio] low latency failed: trying the normal output");
+    retry_normal();
+}
+
+// started: good once it also asks for sound (an output that never does is silent without any error)
+void check_low_latency(bool slow) {
+    const uint32_t before = g_renders;
+    std::thread([slow, before, stream = g_stream] {
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+        std::lock_guard<std::mutex> lk(g_stream_mutex);
+        if (g_stream != stream || g_paused) return;  // (closed or in the background meanwhile: nothing known)
+        if (g_renders == before || low_latency_test("stall")) {
+            LOG("[audio] the output runs but asks for no sound");
+            AAudioStream_close(g_stream);
+            g_stream = nullptr;
+            g_active = false;
+            low_latency_failed();
+            return;
+        }
+        if (slow) LOG("[audio] the low-latency output was slow to open");
+        note_low_latency(slow);
     }).detach();
 }
 
@@ -108,30 +200,41 @@ void open_stream() {  // g_stream_mutex held
     AAudioStreamBuilder_setFormat(b, AAUDIO_FORMAT_PCM_I16);
     AAudioStreamBuilder_setChannelCount(b, 2);
     AAudioStreamBuilder_setSampleRate(b, kRate);
-    AAudioStreamBuilder_setPerformanceMode(b, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
+    const bool low = g_low_latency;
+    AAudioStreamBuilder_setPerformanceMode(b, low ? AAUDIO_PERFORMANCE_MODE_LOW_LATENCY : AAUDIO_PERFORMANCE_MODE_NONE);
     AAudioStreamBuilder_setSharingMode(b, AAUDIO_SHARING_MODE_SHARED);
     AAudioStreamBuilder_setUsage(b, AAUDIO_USAGE_GAME);
     AAudioStreamBuilder_setContentType(b, AAUDIO_CONTENT_TYPE_MUSIC);
     AAudioStreamBuilder_setDataCallback(b, render, nullptr);
     AAudioStreamBuilder_setErrorCallback(b, on_error, nullptr);
+    const auto t0 = std::chrono::steady_clock::now();
     aaudio_result_t r = AAudioStreamBuilder_openStream(b, &g_stream);
     AAudioStreamBuilder_delete(b);
+    if (low && r == AAUDIO_OK && low_latency_test("open")) {
+        AAudioStream_close(g_stream);
+        r = AAUDIO_ERROR_UNAVAILABLE;
+    }
     if (r != AAUDIO_OK) {
         LOG("[audio] cannot open output stream: %s", AAudio_convertResultToText(r));
         g_stream = nullptr;
+        if (low) low_latency_failed();
         return;
     }
     // the device may run at another rate (AAudio resamples since Android 10); the burst size tells
     // how much it pulls at a time
     int32_t burst = AAudioStream_getFramesPerBurst(g_stream);
     AAudioStream_setBufferSizeInFrames(g_stream, burst * 2);
-    if ((r = AAudioStream_requestStart(g_stream)) != AAUDIO_OK) {
+    r = low && low_latency_test("start") ? AAUDIO_ERROR_INVALID_STATE : AAudioStream_requestStart(g_stream);
+    if (r != AAUDIO_OK) {
         LOG("[audio] cannot start output stream: %s", AAudio_convertResultToText(r));
         AAudioStream_close(g_stream);
         g_stream = nullptr;
+        if (low) low_latency_failed();
         return;
     }
     g_active = true;
+    // (seconds: the audio service went down and came back; it may even have opened in the end)
+    if (low) check_low_latency(std::chrono::steady_clock::now() - t0 > std::chrono::seconds(3));
     LOG("[audio] AAudio output started (%d Hz stereo, burst %d frames)", AAudioStream_getSampleRate(g_stream), burst);
 }
 
@@ -149,6 +252,10 @@ void init() {
     if (getenv("WWHD_NO_AUDIO")) return;
     // debug: WWHD_AUDIO_VOLUME=0..1 scales the output (e.g. silent tests of the real output path)
     if (const char* v = getenv("WWHD_AUDIO_VOLUME")) g_volume = std::clamp((float)atof(v), 0.0f, 1.0f);
+    if (failed_starts() >= kFailedStarts && !getenv("WWHD_LOW_LATENCY_FAIL")) {
+        g_low_latency = false;
+        LOG("[audio] normal output (low latency failed at the last starts)");
+    }
     std::lock_guard<std::mutex> lk(g_stream_mutex);
     open_stream();
 }
@@ -193,7 +300,11 @@ void stats(uint64_t& underrun, uint64_t& dropped) {
 
 void set_paused(bool paused) {
     std::lock_guard<std::mutex> lk(g_stream_mutex);
-    if (!g_stream) return;
+    g_paused = paused;
+    if (!g_stream) {  // lost, or not there yet: once more
+        if (!paused && g_started && !getenv("WWHD_NO_AUDIO")) retry_normal();
+        return;
+    }
     if (paused) {
         AAudioStream_requestPause(g_stream);
         g_active = false;

@@ -27,6 +27,7 @@
 #include "runtime.h"
 #include "vk.h"
 #include "vk_window.h"
+#include "../core_choice.h"
 #include "../aspect.h"
 
 namespace gfx {
@@ -233,6 +234,9 @@ uint64_t thread_cpu_ns() {
 
 void record_thread_main() {
     platform::set_thread_name("GX2 record");
+#ifdef __ANDROID__
+    core_choice::frame_thread();
+#endif
     platform::set_thread_high_priority();  // also joins the performance hint session (Android)
     std::deque<RecordFlight> flights;
     std::vector<VkFence> fences;

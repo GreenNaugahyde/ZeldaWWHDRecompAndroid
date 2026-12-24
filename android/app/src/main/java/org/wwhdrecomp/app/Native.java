@@ -384,6 +384,13 @@ final class Native {
         a.runOnUiThread(() -> a.showTextInput(initial, maxLen));
     }
 
+    /** Called by the game when its save could not be written (hle/fs.cpp): the one before it is still there. */
+    @SuppressWarnings("unused")
+    static void saveFailed() {
+        MainActivity a = MainActivity.instance;
+        if (a != null) a.runOnUiThread(a::saveFailed);
+    }
+
     // ---- online co-op (upstream's, issue #444; runtime/src/online/android_coop.cpp) ----
     /** The app's internal folder for online (identity key, settings, block list); before start(). */
     static native void coopInit(String dir);

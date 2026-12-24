@@ -250,6 +250,12 @@ bool compile_game(const CompileOptions& opt, CompileResult& res, std::string& er
         for (uint32_t f : modules[i]) {
             uint32_t end = prog.funcEnd(f);
             put(f), put(end), put(prog.inText(end) && isEntry(end));
+            // what emit.cpp takes from the hook lists and the address map: whether this function (and the next, which it
+            // may run on into) is hooked, the instruction hooks inside it, and the names (sym: the USA address)
+            put(hooks.functions.count(f)), put(release::usa_code(f));
+            put(hooks.functions.count(end)), put(release::usa_code(end));
+            for (auto s = hooks.sites.lower_bound(f); s != hooks.sites.end() && *s < end; ++s) put(*s), put(release::usa_code(*s));
+            put(0xFFFFFFFFu);
             for (uint32_t a = f; a < end; a += 4) {
                 uint32_t w = prog.word(a), op = w >> 26;
                 put(w);
@@ -257,7 +263,7 @@ bool compile_game(const CompileOptions& opt, CompileResult& res, std::string& er
                 uint32_t t = 0xFFFFFFFFu;
                 if (op == 18) t = (uint32_t)(((int32_t)((w & 0x03FFFFFC) << 6) >> 6) + (w & 2 ? 0 : (int32_t)a));
                 else if (op == 16) t = (uint32_t)((int32_t)(int16_t)(w & 0xFFFC) + (w & 2 ? 0 : (int32_t)a));
-                if (t != 0xFFFFFFFFu && (t < f || t >= end)) put(t), put(isEntry(t));
+                if (t != 0xFFFFFFFFu && (t < f || t >= end)) put(t), put(isEntry(t)), put(release::usa_code(t));
             }
         }
         uint8_t h[20];

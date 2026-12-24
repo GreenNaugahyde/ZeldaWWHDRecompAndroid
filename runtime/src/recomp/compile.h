@@ -19,7 +19,7 @@ struct CompileOptions {
     std::string hooksText;    // the hooks*.txt files, concatenated
     std::string hotText;      // hot_functions.txt: functions placed together in modules of their own, first
     std::string outDir;       // m_<hash>.o are written here (existing ones are kept: the hash names their content)
-    std::string baseKey;      // what the code depends on besides its own instructions (code_base_key, loader.h)
+    std::string baseKey;      // what the code depends on besides its own instructions (code_module_key, loader.h)
     std::string cpu;          // target CPU ("" = the host's, e.g. on the device; "generic" for a PC build)
     std::string features;     // another device's CPU features (its host_features(): code made here for it; "" = ours)
     std::string tune;         // that device's CPU model, for scheduling only ("" = generic there)

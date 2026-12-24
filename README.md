@@ -182,6 +182,39 @@ The original project (macOS, the 60 fps modes, decompilation tools) is described
 
 ## Version history
 
+**0.9.9g**
+
+The first start after this update prepares the game once more, which takes a few minutes. Later updates
+only prepare the parts they change.
+
+- **Safer saves**: the game's save is written beside the old one and takes its place when it is complete,
+  so a crash or an empty battery while saving no longer damages it. If the storage is full, the app
+  says that the game was not saved, and the save before it stays.
+- Saves › **Earlier saves**: goes back to an earlier version of the game's save. The app keeps the last 5,
+  at least 10 minutes apart; importing a save keeps the replaced one there too.
+- Game › **Voices volume** and **Ambience volume** (Off to 200 %): Link and everyone who calls out, and the
+  sea, the wind and lava, are now set apart from the sound effects (from the original project).
+- Graphics › Picture quality › **Depth of field** and **Edge smoothing**: switch off the game's blur of
+  distant things or its smoothing of edges for a sharper picture (from the original project).
+- Graphics › Advanced › **Keep off the fastest cores** (off by default): the game leaves the processor's
+  fastest cores free, for less heat and battery use on some devices, such as those with a Snapdragon 8
+  Elite (#85, from the original project).
+- Sound: where Android's fast sound output fails to open, fails to start or stays silent, the app uses
+  the normal one (#86). Cleaner sound for resampled voices and effects (from the original project).
+- Dual-screen devices that show the keyboard on the second screen: the GamePad picture steps aside while
+  you enter a name, so the keyboard can be seen (#89, pull request #90 by poudigne).
+- Less memory used, above all after long play (#87).
+- Mod pack import: a full storage or a damaged archive is reported and leaves nothing half unpacked;
+  a damaged GameCube model is refused instead of crashing the app.
+- GameCube player models: fixes for eyes and clothes (from the original project).
+- Fixed crashes: cutscenes with Link in some places such as Dragon Roost's Rito Aerie, and switching 60 fps
+  (interpolated) off and on again (both from the original project).
+- With 60 fps (interpolated), the camera moves evenly along walls in small rooms. Bait and Hyoi Pears can
+  be used on the boat from the item ring (both from the original project).
+- **Randomizer**: a fix for Beedle's shop ship at Rock Spire Isle, for newly made games (from the original project).
+- Japanese version: Hero Mode's double damage works.
+- Menu texts that were still in English in some languages are translated, most of them in Russian.
+
 **0.9.9f**
 
 - Mods › **Original game** (first row): every mod and cheat off in one go, for the game as on the
@@ -728,14 +761,15 @@ swap too.)
   GamePad; choose the GamePad if the game asks for a controller. The auto save (every
   2, 5 or 10 minutes, two slots), the "Last session" state, and what happens at start (the intro, the
   save states to choose from, or the last session at once). Exporting saves as one backup file and
-  importing it, or a GameCube save (`.gci`). An imported game save restarts the game.
+  importing it, or a GameCube save (`.gci`). An imported game save restarts the game. *Earlier saves*
+  goes back to one of the last 5 versions of the game's save.
 - **Game**: the game language (the languages of your copy; applies after a restart), the menu language
   (English by default, or one of your copy's languages; applies after a restart), quick doors,
   fast scene changes, fast forward of cutscenes and of dialogues (faster while ZR is held; text boxes
   still wait for your button), hold to go on in talks (A held on a controller, or a finger held with
   the Flexible touch controls: the talk goes on by itself up to a question, optionally fast forward),
   album pages, picto subjects, mailing pictos at postboxes (and same day delivery), Link's clothes,
-  music volume and sound effects volume (Off to 200 %), GamePad sounds (the sounds the Wii U plays on the GamePad speaker alone: its menus, switching items,
+  music, sound effects, voices and ambience volume (Off to 200 %), GamePad sounds (the sounds the Wii U plays on the GamePad speaker alone: its menus, switching items,
   saving; also used by the options menu), skipping the title screen, game progress (with its map) and achievements, and the
   **Songs** page (replay conducted songs, singing
   into the microphone, play buttons).
@@ -747,14 +781,15 @@ swap too.)
     the GPU can't keep up), upscaling (sharp or bilinear), display resolution (Auto: drawn at the size
     the picture needs and enlarged by the display hardware; Full: always at the screen's resolution);
   - *Picture quality*: ambient occlusion, full-size occlusion depth, smooth blur at high resolution,
-    16× anisotropic filtering;
+    16× anisotropic filtering, depth of field, edge smoothing;
   - *Screens*: widescreen, field of view, aspect ratio, the GamePad screen and its picture (with a
     second display), screen layout;
   - *Performance overlay*;
   - *Advanced*: the GPU driver (Adreno only), VSync (each frame waits for the screen's refresh, for
     devices where the picture stutters badly otherwise), the command recording thread (a second CPU
     thread for the GPU work; "Off" can be faster on some devices such as the Snapdragon 855; applies
-    after a restart), and deleting the shader cache (restarts the game as on its first start).
+    after a restart), keeping off the processor's fastest cores (less heat and battery use on some
+    devices), and deleting the shader cache (restarts the game as on its first start).
 - **Mods**: all off by default; *Original game* turns everything off at once (and back on). Jump anywhere (its button, double jump, no automatic ledge jumps) and
   the moon jump (its button, rise and flight speed, no fall damage, random lift-off poses), climb any
   wall, faster running, swimming, climbing and sidling (each 1.25× up to 4×, always or with L3), the
@@ -777,7 +812,9 @@ Frame generation adds frames between the game's 30 frames per second: ×2 = 60 f
 ×4 = 120 fps, on a screen with that refresh rate (with frame interpolation at 60 fps: ×2 = 120 fps). It uses the frame generation network of
 [Lossless Scaling](https://store.steampowered.com/app/993090/Lossless_Scaling/) (LSFG 3), which is
 not part of this app: it needs the usual **`Lossless.dll`** from a Lossless Scaling installation on
-Windows (in the program's folder in your Steam library).
+Windows (in the program's folder in your Steam library). If the app refuses the current version's
+DLL: in Steam, right-click Lossless Scaling › Properties › Betas, choose the branch **`lsfg-vk`**, let it
+update and copy the DLL again.
 
 Lossless Scaling costs a few euros on Steam, and its developer has earned every one of them. **Buy
 it, don't pirate it like Gonzo** would. And never share the DLL with others.
@@ -894,6 +931,9 @@ fixes, most of the render thread speedups, the record thread, Turnip tile render
 handler.
 
 [Abssenta](https://github.com/Abssenta) contributed pull request #42: the inverted camera up/down.
+
+[poudigne](https://github.com/poudigne) contributed pull request #90: the keyboard on the second screen of
+dual-screen devices.
 
 [l1137l](https://github.com/l1137l) contributed pull requests #77 and #78: the Russian menu language, bloom
 strength and distant shadows (0.9.9d).

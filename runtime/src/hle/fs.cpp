@@ -13,6 +13,7 @@
 #include <cstring>
 #include <strings.h>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <mutex>
 #include <string>
@@ -24,9 +25,13 @@
 #include "../savestate.h"
 #include "os_time.h"
 #include "picto_quest.h"
+#include "save_write.h"
 #include "mods/mods.h"
 #include "mods/link_masks.h"  // (online co-op)
 #include "online/compat/inc/link_poses.h"
+#ifdef __ANDROID__
+namespace jni { void save_failed(); }  // android/jni_main.cpp: tells the player
+#endif
 namespace hlefs { std::atomic<bool> g_block_saves{false}; }  // online co-op's guest (mods/coop_sync.cpp)
 
 namespace {
@@ -39,12 +44,15 @@ enum FSStatus : int32_t {
     FS_NOT_FILE = -7,
     FS_NOT_DIR = -8,
     FS_ACCESS_ERROR = -10,
+    FS_STORAGE_FULL = -12,
 };
 
 struct OpenFile {
     FILE* f;
     std::string path;  // guest path
     std::string mode;
+    bool save = false;  // a save file being written: in place when it is closed (save_write.h)
+    save_write::Target target{};
 };
 struct OpenDir {
     DIR* d;  // null: a folder only mod packs have
@@ -180,6 +188,19 @@ void fill_stat(uint32_t out, const struct stat& st) {
     st32(out + 0x14, dir ? 0 : (uint32_t)st.st_size);
 }
 
+// a save that could not be written (storage full): the game goes on and even says it has saved, so the player is told
+void save_failed(const std::string& gpath, int err) {
+    LOG("[save] %s could not be written (%s): the save before it stays", gpath.c_str(), strerror(err));
+#ifdef __ANDROID__
+    jni::save_failed();
+#endif
+}
+
+FILE* open_save(const std::string& gpath, const std::string& hp, const std::string& mode, save_write::Target& t) {
+    const bool main = gpath.size() >= 10 && !strcasecmp(gpath.c_str() + gpath.size() - 10, "/cking.sav");
+    return save_write::open(hp, mode, main ? config::save_dir + "/earlier" : std::string(), t);
+}
+
 int32_t open_file(const std::string& gpath, const std::string& mode, uint32_t out_handle) {
     std::string hp = host_path(gpath);
     if (mode == "r" || mode == "rb") {  // online co-op: Link's files and colour masks from the 3D pack the game reads
@@ -205,7 +226,13 @@ int32_t open_file(const std::string& gpath, const std::string& mode, uint32_t ou
     if (m.find('b') == std::string::npos) m += "b";
     if (mode == "r" || mode == "rb")  // seamless houses: the house in sea room 50's slot (mods/seamless_houses.cpp)
         if (std::string alt = mods::seamless_file(gpath); !alt.empty()) hp = alt;
-    FILE* f = fopen(hp.c_str(), m.c_str());
+    const bool save = gpath.rfind("/vol/save", 0) == 0 && mode.find_first_of("wa+") != std::string::npos;
+    save_write::Target target;
+    FILE* f = save ? open_save(gpath, hp, m, target) : fopen(hp.c_str(), m.c_str());
+    if (!f && save && errno != ENOENT) {
+        save_failed(gpath, errno);
+        return FS_STORAGE_FULL;
+    }
     TRACE("[fs] open %s (%s) -> %s", gpath.c_str(), mode.c_str(), f ? "ok" : "not found");
     if (mods::trace_on() && gpath.rfind("/vol/content", 0) == 0)  // seamless-houses: what a scene change loads
         mods::trace("fs open %s%s", gpath.c_str() + 12, f ? "" : " (not found)");
@@ -218,7 +245,7 @@ int32_t open_file(const std::string& gpath, const std::string& mode, uint32_t ou
         fchmod(fileno(f), (st.st_mode & 07777) | 0664);
     std::lock_guard<std::mutex> lk(g_fs_mutex);
     uint32_t h = g_next_handle++;
-    g_files[h] = {f, gpath, m};
+    g_files[h] = {f, gpath, m, save, target};
     st32(out_handle, h);
     return FS_OK;
 }
@@ -273,11 +300,20 @@ HLE(coreinit, FSOpenFile) {
 }
 
 HLE(coreinit, FSCloseFile) {
-    std::lock_guard<std::mutex> lk(g_fs_mutex);
-    auto it = g_files.find(arg(c, 2));
-    if (it != g_files.end()) {
-        fclose(it->second.f);
-        g_files.erase(it);
+    OpenFile of{};
+    {
+        std::lock_guard<std::mutex> lk(g_fs_mutex);
+        auto it = g_files.find(arg(c, 2));
+        if (it != g_files.end()) {
+            of = std::move(it->second);
+            g_files.erase(it);
+        }
+    }
+    if (of.f && of.save) {
+        BlockingScope b;  // (waits until it is on the disc)
+        if (!save_write::commit(of.f, of.target)) save_failed(of.path, of.target.error ? of.target.error : errno);
+    } else if (of.f) {
+        fclose(of.f);
     }
     ret(c, FS_OK);
 }
@@ -334,10 +370,27 @@ HLE(coreinit, FSWriteFile) {
     FILE* f = file(arg(c, 5));
     if (!f || size == 0) { ret(c, 0); return; }
     size_t n;
+    bool ok;
+    int err;
     {
         BlockingScope b;
         n = fwrite(mem::ptr(src), 1, (size_t)size * count, f);
-        fflush(f);
+        ok = fflush(f) == 0 && n == (size_t)size * count;
+        err = errno;
+    }
+    static const bool fail = getenv("WWHD_SAVE_FAIL") != nullptr;  // testing: as with full storage
+    if (fail) ok = false, err = ENOSPC;
+    {
+        std::lock_guard<std::mutex> lk(g_fs_mutex);
+        if (auto it = g_files.find(arg(c, 5)); it != g_files.end()) {
+            it->second.target.dirty = true;
+            if (!ok) it->second.target.failed = true, it->second.target.error = err;
+        }
+    }
+    if (!ok) {
+        LOG("[fs] write failed: %s", strerror(err));
+        ret(c, FS_STORAGE_FULL);  // (closing the file tells the player)
+        return;
     }
     ret(c, (uint32_t)(n / size));
 }
@@ -465,7 +518,10 @@ void fs_ss_save(ss::Writer& w) {
 void fs_ss_load(ss::Reader& r) {
     std::lock_guard<std::mutex> lk(g_fs_mutex);
     uint32_t next = r.u32();
-    for (auto& [h, f] : g_files) fclose(f.f);
+    for (auto& [h, f] : g_files) {
+        if (f.save) save_write::discard(f.f, f.target);
+        else fclose(f.f);
+    }
     g_files.clear();
     for (auto& [h, d] : g_dirs)
         if (d.d) closedir(d.d);
@@ -477,13 +533,15 @@ void fs_ss_load(ss::Reader& r) {
         uint64_t pos = r.u64();
         // reopening must not truncate or create: writers continue in update mode
         std::string m = mode.find_first_of("wa+") != std::string::npos ? "r+b" : "rb";
-        FILE* f = fopen(host_path(gp).c_str(), m.c_str());
+        const bool save = m == "r+b" && gp.rfind("/vol/save", 0) == 0;
+        save_write::Target target;
+        FILE* f = save ? open_save(gp, host_path(gp), m, target) : fopen(host_path(gp).c_str(), m.c_str());
         if (!f) {
             LOG("[savestate] cannot reopen %s", gp.c_str());
             continue;
         }
         fseeko(f, (off_t)pos, SEEK_SET);
-        g_files[h] = {f, gp, mode};
+        g_files[h] = {f, gp, mode, save, target};
     }
     n = r.u32();
     for (uint32_t i = 0; i < n && r.ok; i++) {

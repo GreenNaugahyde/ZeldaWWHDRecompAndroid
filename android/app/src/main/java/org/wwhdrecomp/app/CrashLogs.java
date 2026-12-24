@@ -253,6 +253,7 @@ final class CrashLogs {
         Arrays.sort(fs);
         for (File f : fs) {
             if (f.isDirectory()) {
+                if (f.getName().equals("earlier")) continue;  // (older versions of cking.sav)
                 addSaves(out, f, at + f.getName() + "/");
                 continue;
             }

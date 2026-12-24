@@ -1142,6 +1142,33 @@ final class OptionsMenu extends Dialog {
                 i -> a.prefs.edit().putInt("start_mode", i).apply());
         submenu(R.string.opt_export, R.string.opt_export_hint, "", a::chooseExport);
         submenu(R.string.opt_import, R.string.opt_import_hint, "", a::chooseImport);
+        int kept = Backup.earlier(new java.io.File(a.playDir(), "save")).size();
+        submenu(R.string.opt_earlier, R.string.opt_earlier_hint, String.valueOf(kept), () -> openPage(this::earlierSavesPage));
+    }
+
+    // the versions of the game's save kept while it saved (runtime hle/save_write.h): back to one of them
+    private void earlierSavesPage() {
+        java.io.File save = new java.io.File(a.playDir(), "save");
+        java.util.List<java.io.File> l = Backup.earlier(save);
+        if (l.isEmpty()) note(a.getString(R.string.earlier_none));
+        java.util.Locale loc = a.getResources().getConfiguration().getLocales().get(0);
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat(
+                android.text.format.DateFormat.getBestDateTimePattern(loc, "EEEMMMdHHmm"), loc);
+        for (java.io.File f : l) {
+            String[] names = null;
+            try {
+                names = GcSave.fileNames(java.nio.file.Files.readAllBytes(f.toPath()));
+            } catch (java.io.IOException ignored) {
+            }
+            if (names == null) continue;  // (no save the game wrote)
+            StringBuilder who = new StringBuilder();
+            for (int i = 0; i < 3; i++)
+                who.append(i > 0 ? "  ·  " : "").append(i + 1).append(": ").append(names[i] != null ? names[i] : "–");
+            String when = fmt.format(new java.util.Date(f.lastModified()));
+            submenu(when, who.toString(), "", () -> new GameDialog(a).title(when).message(a.getString(R.string.earlier_ask))
+                    .button(R.string.opt_cancel, null)
+                    .button(R.string.earlier_go, () -> a.useEarlierSave(save, f)).show());
+        }
     }
 
     // the picker at start: the last session first, then the other used slots, the latest first
@@ -1356,6 +1383,9 @@ final class OptionsMenu extends Dialog {
             });
         }
         toggle(R.string.opt_area_blur, R.string.opt_area_blur_hint, Native.getOption("area_blur") != 0, on -> a.setBool("area_blur", on));
+        toggle(R.string.opt_depth_of_field, R.string.opt_depth_of_field_hint, Native.getOption("depth_of_field") != 0,
+               on -> a.setBool("depth_of_field", on));
+        toggle(R.string.opt_game_fxaa, R.string.opt_game_fxaa_hint, Native.getOption("game_fxaa") != 0, on -> a.setBool("game_fxaa", on));
         toggle(R.string.opt_distant_shadows, R.string.opt_distant_shadows_hint, Native.getOption("distant_shadows") != 0,
                on -> a.setBool("distant_shadows", on));
         toggle(R.string.opt_aniso, 0, Native.getOption("aniso") != 0, on -> a.setBool("aniso", on));
@@ -1425,6 +1455,15 @@ final class OptionsMenu extends Dialog {
         toggle(R.string.opt_vsync, R.string.opt_vsync_hint, Native.getOption("vsync") != 0, on -> a.setBool("vsync", on));
         choice(R.string.opt_record_thread, R.string.opt_record_thread_hint, a.getResources().getStringArray(R.array.record_thread_modes),
                 a.prefs.getInt("record_thread", 0), a::setRecordThread);
+        int cores = Native.getOption("avoid_fastest_cores_state");  // core_choice.h State; 0: it can do something here
+        if (cores == 0) {
+            toggle(R.string.opt_avoid_fastest_cores, R.string.opt_avoid_fastest_cores_hint, Native.getOption("avoid_fastest_cores") != 0,
+                    on -> a.setBool("avoid_fastest_cores", on));
+        } else {
+            LinearLayout r = row(R.string.opt_avoid_fastest_cores, cores == 2 ? R.string.avoid_fastest_cores_equal
+                    : cores == 3 ? R.string.avoid_fastest_cores_small : R.string.avoid_fastest_cores_unknown);
+            r.setAlpha(0.5f);
+        }
         submenu(R.string.opt_shaders, R.string.opt_shaders_hint, "", a::askClearShaders);
         if (a.debuggable())  // a debugging aid: debug builds only
             submenu(R.string.opt_capture, R.string.opt_capture_hint, "", () -> Native.setOption("capture", 1));
@@ -1543,6 +1582,8 @@ final class OptionsMenu extends Dialog {
         });
         volumeRow(R.string.opt_music_volume, R.string.opt_music_volume_hint, "music_volume");
         volumeRow(R.string.opt_effects_volume, R.string.opt_effects_volume_hint, "effects_volume");
+        volumeRow(R.string.opt_voices_volume, R.string.opt_voices_volume_hint, "voices_volume");
+        volumeRow(R.string.opt_ambience_volume, R.string.opt_ambience_volume_hint, "ambience_volume");
         toggle(R.string.opt_gamepad_sounds, R.string.opt_gamepad_sounds_hint, a.prefs.getBoolean("gamepad_sounds", true), on -> {
             a.prefs.edit().putBoolean("gamepad_sounds", on).apply();
             Native.setOption("gamepad_sounds", on ? 1 : 0);
@@ -1550,7 +1591,7 @@ final class OptionsMenu extends Dialog {
         submenu(R.string.opt_page_songs, R.string.opt_page_songs_hint, "", () -> openPage(this::songsPage));
     }
 
-    // Music / Sound effects volume (runtime sound_volume.cpp, issue #81): 0 to MainActivity.VOLUME_MAX % in 10 % steps,
+    // Music / Sound effects / Voices / Ambience volume (runtime sound_volume.cpp, issue #81): 0 to MainActivity.VOLUME_MAX % in 10 % steps,
     // stopping at the ends; applied at once (the game runs behind the menu)
     private void volumeRow(int label, int hint, String pref) {
         String[] vols = new String[MainActivity.VOLUME_MAX / 10 + 1];

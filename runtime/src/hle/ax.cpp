@@ -21,6 +21,7 @@
 #include "../runtime.h"
 #include "../savestate.h"
 #include "../sound_volume.h"
+#include "ax_resample.h"
 
 namespace interp { const char* phase_name(); }
 
@@ -38,7 +39,9 @@ constexpr uint32_t kVpbIndex = 0x00, kVpbState = 0x04, kVpbPriority = 0x1C, kVpb
 constexpr uint32_t kVpbSize = 0x58;
 
 enum Format : uint16_t { ADPCM = 0, PCM16 = 0x0A, PCM8 = 0x19 };
-enum FilterMode : uint16_t { FILTER_TAP = 0, FILTER_LINEAR = 1, FILTER_NONE = 2 };
+// FILTER_TAP: the DSP's 4-tap SRC at its full band (also every voice of an older save state); TAP_34 / TAP_12 its
+// narrower sets (ax_resample.h), as AXSetVoiceSrcType picks them
+enum FilterMode : uint16_t { FILTER_TAP = 0, FILTER_LINEAR = 1, FILTER_NONE = 2, FILTER_TAP_34 = 3, FILTER_TAP_12 = 4 };
 
 struct ChMix {
     uint16_t vol = 0;
@@ -79,6 +82,19 @@ struct Voice {
 
 std::mutex g_ax_mutex;
 Voice g_voices[kMaxVoices];
+// the 4-tap SRC's two older history samples per voice (Voice::prev / cur are the newer two). Host scratch, outside
+// Voice so save states keep their layout; cleared on acquire, AXSetVoiceSrc and a state load
+int32_t g_src_old[kMaxVoices][2] = {};
+// test aid WWHD_AX_LINEAR=1: the straight-line SRC and 32 -> 48 kHz of before (before/after captures with one build)
+bool ax_linear() {
+    static const bool on = [] {
+        const char* e = getenv("WWHD_AX_LINEAR");
+        const bool v = e && *e == '1';
+        if (v) LOG("[ax] WWHD_AX_LINEAR: straight-line rate conversion (test aid)");
+        return v;
+    }();
+    return on;
+}
 uint32_t g_vpb_base = 0;
 uint32_t g_app_frame_cb[64] = {};
 uint32_t g_final_mix_cb[3] = {};
@@ -195,15 +211,33 @@ void decode(Voice& v, float* out) {
         return;
     }
     uint32_t ratio = std::min<uint32_t>(v.ratio, 0x80000);
+    if (v.filter == FILTER_LINEAR || ax_linear()) {
+        for (int i = 0; i < kSamples; i++) {
+            v.frac += ratio;
+            while (v.frac >= 0x10000) {
+                v.prev = v.cur;
+                v.cur = next_sample(v);
+                v.frac -= 0x10000;
+            }
+            float f = v.frac / 65536.0f;
+            out[i] = ((float)v.prev + (float)(v.cur - v.prev) * f) * 256.0f;
+        }
+        return;
+    }
+    // the DSP's 4-tap polyphase SRC (ax_resample.h): history h0 h1 (g_src_old) prev cur, the point between h1 and prev
+    const auto& t = ax_resample::taps(v.filter == FILTER_TAP_34 ? 1 : v.filter == FILTER_TAP_12 ? 2 : 0);
+    int32_t* old = g_src_old[&v - g_voices];
     for (int i = 0; i < kSamples; i++) {
         v.frac += ratio;
         while (v.frac >= 0x10000) {
+            old[0] = old[1];
+            old[1] = v.prev;
             v.prev = v.cur;
             v.cur = next_sample(v);
             v.frac -= 0x10000;
         }
-        float f = v.frac / 65536.0f;
-        out[i] = ((float)v.prev + (float)(v.cur - v.prev) * f) * 256.0f;
+        const float* c = t.c[(v.frac >> 10) & (ax_resample::kPhases - 1)];
+        out[i] = (c[0] * (float)old[0] + c[1] * (float)old[1] + c[2] * (float)v.prev + c[3] * (float)v.cur) * 256.0f;
     }
 }
 
@@ -247,7 +281,7 @@ void apply_lpf(Voice& v, float* s) {
 // ------------------------------------------------------------------ mixing
 float g_tv_bus[kBuses][kTvChannels][kSamples];
 float g_gamepad_only[2][kSamples];  // this frame's GamePad-only voices (main L/R)
-float g_gamepad_only_hist[2] = {};
+ax_resample::UpHist g_gamepad_only_hist[2] = {};
 double g_sfx_energy = 0;   // stats: output of non-stream voices
 uint32_t g_sfx_started = 0;
 
@@ -270,7 +304,7 @@ void log_stats() {
     static bool on = getenv("WWHD_AX_STATS") != nullptr;
     static int frame = 0;
     if (!on || ++frame % 333) return;
-    int n = 0, fmt[3] = {}, filt[3] = {}, loops = 0, streams = 0;
+    int n = 0, fmt[3] = {}, filt[5] = {}, loops = 0, streams = 0;
     for (Voice& v : g_voices) {
         if (!v.acquired || v.state != 1) continue;
         n++;
@@ -286,7 +320,7 @@ void log_stats() {
     LOG("[ax] sfx started %u, sfx mean level %.1f", g_sfx_started, g_sfx_energy / (333.0 * kSamples));
     g_sfx_energy = 0;
     LOG("[ax] %d playing: adpcm %d pcm16 %d pcm8 %d | tap %d linear %d none %d | looping %d stream %d | aux cb %d%d%d final mix %d%d",
-        n, fmt[0], fmt[1], fmt[2], filt[0], filt[1], filt[2], loops, streams, !!g_aux_cb[0], !!g_aux_cb[1], !!g_aux_cb[2],
+        n, fmt[0], fmt[1], fmt[2], filt[0] + filt[3] + filt[4], filt[1], filt[2], loops, streams, !!g_aux_cb[0], !!g_aux_cb[1], !!g_aux_cb[2],
         !!g_final_mix_cb[0], !!g_final_mix_cb[1]);
 }
 
@@ -342,7 +376,7 @@ struct GuestBuffers {
     uint32_t drc48 = 0, drc_ptrs = 0, drc_param = 0;  // 8 channels x 144 int32
 } G;
 int g_aux_frame = 0;
-float g_up_hist[kTvChannels] = {};
+ax_resample::UpHist g_up_hist[kTvChannels] = {};
 
 void init_buffers() {
     for (auto& f : G.aux)
@@ -397,9 +431,13 @@ void merge_tv(int32_t out[kTvChannels][kSamples]) {
         }
 }
 
-// 2 -> 3 linear upsampler (Cemu's AXUpsampleLinear32To48)
-void upsample(const int32_t* in, int32_t* out, float& hist, int shift) {
-    float prev = hist;
+// 32 -> 48 kHz (ax_resample.h: a polyphase low-pass; was Cemu's straight-line AXUpsampleLinear32To48)
+void upsample(const int32_t* in, int32_t* out, ax_resample::UpHist& hist, int shift) {
+    if (!ax_linear()) {
+        ax_resample::upsample(in, kSamples, out, hist, shift);
+        return;
+    }
+    float prev = hist.x[0];
     for (int i = 0; i < kSamples; i += 2) {
         float s0 = (float)in[i], s1 = (float)in[i + 1];
         *out++ = (int32_t)(prev * 0.66666669f + s0 * 0.33333331f) >> shift;
@@ -407,7 +445,7 @@ void upsample(const int32_t* in, int32_t* out, float& hist, int shift) {
         *out++ = (int32_t)(s1 * 0.66666669f + s0 * 0.33333331f) >> shift;
         prev = s1;
     }
-    hist = prev;
+    hist.x[0] = prev;
 }
 
 void call_final_mix(Cpu* c, int dev, uint32_t param, uint32_t ptrs, uint32_t data, int channels, int devices, int samples) {
@@ -447,7 +485,7 @@ void output_frame(Cpu* c) {
         if (before) {
             for (int i = 0; i < kSamples48; i++) lr[ch][i] = (int32_t)ld32(G.tv48 + 4 * (ch * n + i));
         } else {
-            static float hist2[2];
+            static ax_resample::UpHist hist2[2];
             int32_t in[kSamples];
             for (int i = 0; i < kSamples; i++) in[i] = (int32_t)ld32(G.tv48 + 4 * (ch * n + i));
             upsample(in, lr[ch], hist2[ch], 0);
@@ -484,7 +522,7 @@ void output_frame(Cpu* c) {
     const bool with_pad = !(remote & 2) && ((remote & 1) || g_gamepad_sounds.load(std::memory_order_relaxed));
     // Music / Sound effects volume above 100 %: peaks bent softly under full scale (above 3/4 of it, slope 1 there)
     // instead of cut off; at 100 % or less the samples go out as before
-    const bool boosted = sound_volume::music_gain() > 1.0f || sound_volume::effects_gain() > 1.0f;
+    const bool boosted = sound_volume::music_gain() > 1.0f || sound_volume::loudest_effects_gain() > 1.0f;
     auto out = [boosted](int32_t s) -> int16_t {
         constexpr float kKnee = 24576.0f, kRoom = 32767.0f - kKnee;
         if (boosted && (s > kKnee || s < -kKnee)) {
@@ -599,6 +637,7 @@ void ax_ss_load(ss::Reader& r) {
     if (G.tv48 && g.tv48 != G.tv48) LOG("[savestate] AX buffers moved (%08X -> %08X)", g.tv48, G.tv48);
     g_aux_frame = (int)r.u32() & 1;
     memset(g_up_hist, 0, sizeof g_up_hist);
+    memset(g_src_old, 0, sizeof g_src_old);
     memset(g_drc_main, 0, sizeof g_drc_main);
     memset(g_gamepad_only_hist, 0, sizeof g_gamepad_only_hist);
     audio::flush();
@@ -803,6 +842,7 @@ HLE(snd_core, AXAcquireVoiceEx) {
         uint32_t vpb = v.vpb;
         v = Voice{};
         memset(g_drc_main[&v - g_voices], 0, sizeof g_drc_main[0]);
+        memset(g_src_old[&v - g_voices], 0, sizeof g_src_old[0]);
         g_drc_logged[&v - g_voices] = false;
         v.vpb = vpb;
         v.acquired = true;
@@ -926,13 +966,15 @@ HLE(snd_core, AXSetVoiceSrc) {
         v->frac = ld16(s + 4);
         v->prev = (int16_t)ld16(s + 6);
         v->cur = (int16_t)ld16(s + 8);
+        memset(g_src_old[v - g_voices], 0, sizeof g_src_old[0]);
     }
 }
 HLE(snd_core, AXSetVoiceSrcType) {
     std::lock_guard<std::mutex> lk(g_ax_mutex);
     if (Voice* v = voice(arg(c, 0))) {
         uint32_t t = arg(c, 1);
-        v->filter = t == 0 ? FILTER_NONE : t == 1 ? FILTER_LINEAR : FILTER_TAP;
+        // AX_SRC_TYPE_NONE 0, LINEAR 1, 4TAP_8K 2, 4TAP_12K 3, 4TAP_16K 4 (the game sets 3 and 4)
+        v->filter = t == 0 ? FILTER_NONE : t == 1 ? FILTER_LINEAR : t == 2 ? FILTER_TAP_12 : t == 3 ? FILTER_TAP_34 : FILTER_TAP;
     }
 }
 HLE(snd_core, AXSetVoiceVe) {

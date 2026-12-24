@@ -109,6 +109,8 @@
 027F0E04  # J3DDrawBuffer::entryImm
 # Online quest texts in the game's own message window (online/android_say.cpp; upstream's story_mail way)
 025F50E8  # message manager getMessage: our message's MSBT entry noted
+026067F4  # dRes_control_c::getIDRes: Link's cutscene animations from the right demo archive (link_demo_archive.cpp)
+02806824  # JAISeMgr sendSeAllParameter: Voices / Ambience volume (sound_volume.cpp)
 0273A2E8  # MSBT text of a label index: our text for that entry while it is shown
 # Loot swords (mods/loot_sword.cpp): a sword attack's power scaled by the loot sword's percentage
 023E5600  # daPy_lk_c::setAtParam: r4 attack type (2 sword), r5 power (soup doubles it here)

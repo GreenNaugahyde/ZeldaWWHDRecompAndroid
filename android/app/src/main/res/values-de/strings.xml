@@ -126,6 +126,10 @@
     <string name="opt_ao_hires">Verdeckungstiefe in voller Größe</string>
     <string name="opt_area_blur">Glatte Unschärfe bei hoher Auflösung</string>
     <string name="opt_area_blur_hint">Über 1,5x Auflösung deckt die Licht- und Glow-Unschärfe des Spiels so viel ab wie bei 720p: kein feines Gitter um Dinge am Boden</string>
+    <string name="opt_depth_of_field">Tiefenunschärfe</string>
+    <string name="opt_depth_of_field_hint">Die Unschärfe des Spiels in der Ferne und in manchen Szenen auch in der Nähe. Aus: überall scharf</string>
+    <string name="opt_game_fxaa">Kantenglättung</string>
+    <string name="opt_game_fxaa_hint">Die eigene Kantenglättung des Spiels. Aus: schärfer, aber mit mehr Treppenstufen; am besten bei hoher Auflösung</string>
     <string name="opt_aspect">Seitenverhältnis</string>
     <string name="opt_auto_slot">Autospeicher %1$d</string>
     <string name="opt_auto_state">Automatischer Speicherstand</string>
@@ -270,6 +274,13 @@
     <string name="opt_hearts_combat_hint">Die Herzen blenden aus, während das Schwert weggesteckt ist, und blenden ein, wenn es gezogen wird, Link Schaden nimmt oder geheilt wird; die Magieleiste erscheint allein, solange Magie verbraucht wird</string>
     <string name="opt_import">Spielstände importieren</string>
     <string name="opt_import_hint">Aus ihren Dateien wiederherstellen; ein importierter Spielstand startet das Spiel neu</string>
+    <string name="opt_earlier">Frühere Spielstände</string>
+    <string name="opt_earlier_hint">Zu einem früheren Stand des Spielstands zurückgehen (die App behält die letzten 5, mindestens 10 Minuten auseinander)</string>
+    <string name="earlier_none">Noch keine: Die App behält eine Kopie, wenn das Spiel über einen älteren Spielstand speichert.</string>
+    <string name="earlier_ask">Zu diesem Spielstand zurückgehen? Er ersetzt alle drei Dateien des Spiels, und das Spiel startet neu. Der jetzige Spielstand bleibt in dieser Liste. Speicherstände und Bilder bleiben, wie sie sind.</string>
+    <string name="earlier_go">Zurückgehen</string>
+    <string name="save_failed_title">Nicht gespeichert</string>
+    <string name="save_failed">Das Spiel konnte seinen Spielstand nicht schreiben, auch wenn es sagt, es habe gespeichert. Dein voriger Spielstand ist noch da.\n\nSchaffe Speicherplatz und speichere noch einmal.</string>
     <string name="opt_interp">Bildrate</string>
     <string name="opt_interp_hint">Bildinterpolation: Zwischenbilder aus den 30 fps des Spiels. Braucht eine schnelle CPU; passt ein Bild nicht in die Zeit, entfällt es, und das Spiel behält sein Tempo. 60 fps (generiert): jedes zweite Bild entsteht auf der GPU aus dem letzten, schont die CPU</string>
     <string name="opt_invert_camera_y">Kamera oben/unten umkehren</string>
@@ -373,7 +384,11 @@
     <string name="opt_music_volume">Musik-Lautstärke</string>
     <string name="opt_music_volume_hint">Die Musik des Spiels, von stumm bis doppelt so laut</string>
     <string name="opt_effects_volume">Lautstärke der Geräusche</string>
-    <string name="opt_effects_volume_hint">Alles außer der Musik: Schritte, Schwerter, Stimmen, das Meer und der Wind</string>
+    <string name="opt_effects_volume_hint">Alles außer Musik, Stimmen und Umgebung: Schritte, Schwerter, Gegenstände, Menüs</string>
+    <string name="opt_voices_volume">Lautstärke der Stimmen</string>
+    <string name="opt_voices_volume_hint">Link und alle, die etwas rufen, von stumm bis doppelt so laut</string>
+    <string name="opt_ambience_volume">Lautstärke der Umgebung</string>
+    <string name="opt_ambience_volume_hint">Meer, Wind, Ufer und Lava, von stumm bis doppelt so laut</string>
     <string name="opt_volume_off">Aus</string>
     <string name="opt_gamepad_sounds">GamePad-Töne</string>
     <string name="opt_gamepad_sounds_hint">Töne, die die Wii U nur über den Lautsprecher des GamePads spielt: seine Menüs, Items wechseln, Speichern; auch die Töne des Optionsmenüs</string>
@@ -525,7 +540,7 @@
     <string name="opt_page_screen">Bildschirme</string>
     <string name="opt_page_screen_hint">Breitbild, Sichtfeld, Seitenverhältnis, TV- und GamePad-Bild</string>
     <string name="opt_page_advanced">Erweitert</string>
-    <string name="opt_page_advanced_hint">GPU-Treiber, VSync, Aufzeichnungs-Thread, Shader-Cache</string>
+    <string name="opt_page_advanced_hint">GPU-Treiber, VSync, Aufzeichnungs-Thread, Prozessorkerne, Shader-Cache</string>
     <string name="opt_page_songs">Lieder</string>
     <string name="opt_page_songs_hint">Wiederholen, ins Mikrofon singen, Abspieltasten</string>
     <string name="opt_progress">Spielfortschritt</string>
@@ -835,6 +850,11 @@
     <string name="opt_quit">Beenden</string>
     <string name="opt_record_thread">Thread für die Befehlsaufzeichnung</string>
     <string name="opt_record_thread_hint">Ein zweiter CPU-Thread bereitet die GPU-Arbeit vor: auf den meisten Geräten schneller, auf manchen langsamer (z. B. Snapdragon 855)</string>
+    <string name="opt_avoid_fastest_cores">Schnellste Kerne freilassen</string>
+    <string name="opt_avoid_fastest_cores_hint">Weniger Wärme und Akkuverbrauch auf manchen Geräten: Das Spiel lässt die schnellsten Kerne des Prozessors frei. Ausschalten, wenn das Spiel langsamer wird</string>
+    <string name="avoid_fastest_cores_equal">Auf diesem Gerät nicht nötig: Alle Kerne sind gleich schnell</string>
+    <string name="avoid_fastest_cores_small">Auf diesem Gerät nicht verfügbar: Ohne die schnellsten Kerne wäre das Spiel zu langsam</string>
+    <string name="avoid_fastest_cores_unknown">Auf diesem Gerät nicht verfügbar: Das System gibt nicht an, wie schnell die Kerne sind</string>
     <string name="opt_vsync">VSync</string>
     <string name="opt_vsync_hint">Jedes Bild wartet auf den Bildaufbau des Bildschirms. Einschalten, wenn das Bild auf deinem Gerät stark ruckelt oder zur Diashow wird; kann die Eingabe etwas verzögern. Aus: nur mit Bildgenerierung</string>
     <string name="st_touch_title">Neue Touch-Steuerung</string>
@@ -2152,4 +2172,8 @@
     <string name="pages_delete">Löschen</string>
     <string name="pages_in_use">Das ist die aktuelle Seite. Blättere zuerst in der Dateiauswahl zu einer anderen Seite.</string>
     <string name="pages_busy">Nicht, solange die Dateiauswahl die Dateien eines anderen Spiels zeigt.</string>
+    <string name="opt_bloom">Bloom-Stärke</string>
+    <string name="opt_bloom_hint">Leuchten um helle Bereiche. 100% entspricht dem Originalspiel</string>
+    <string name="opt_distant_shadows">Ferne Schatten</string>
+    <string name="opt_distant_shadows_hint">Die weit entfernten Schatten. Aus: weniger GPU-Arbeit in Wäldern und offenen Gebieten, für schwächere Handys</string>
 </resources>

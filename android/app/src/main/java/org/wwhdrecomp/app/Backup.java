@@ -208,6 +208,12 @@ final class Backup {
             keep.renameTo(save);
             throw new IOException("cannot put the imported save in place");
         }
+        // the earlier saves stay on the list, with the save just replaced
+        try {
+            for (File f : earlier(keep)) keepEarlier(f, save);
+            keepEarlier(new File(keep, "user/cking.sav"), save);
+        } catch (IOException ignored) {  // (no room: they are still in save-before-import)
+        }
     }
 
     /** Copies the found save states over the slots with the same numbers. */
@@ -230,6 +236,44 @@ final class Backup {
                 if (!tmp.renameTo(dst)) throw new IOException("cannot write " + dst);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ earlier saves
+    /** The cking.sav versions the game's saving kept in save/earlier (runtime hle/save_write.h), the newest first. */
+    static List<File> earlier(File save) {
+        File[] files = new File(save, "earlier").listFiles((d, n) -> n.startsWith("cking-") && n.endsWith(".sav"));
+        List<File> l = new ArrayList<>();
+        if (files != null) l.addAll(java.util.Arrays.asList(files));
+        l.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        return l;
+    }
+
+    /** Puts an earlier cking.sav in the place of the current one, which goes to the earlier ones. */
+    static void useEarlier(File save, File from) throws IOException {
+        File cur = new File(save, "user/cking.sav"), part = new File(save, "user/cking.sav.part");
+        try (InputStream in = new FileInputStream(from); FileOutputStream out = new FileOutputStream(part)) {
+            copy(in, out);
+            out.getFD().sync();
+        }
+        keepEarlier(cur, save);
+        if (!part.renameTo(cur)) throw new IOException("cannot write " + cur);
+    }
+
+    // a copy of a cking.sav among a save folder's earlier ones, named by its time as the game's saving does
+    private static void keepEarlier(File sav, File save) throws IOException {
+        if (sav.length() == 0) return;
+        File dir = new File(save, "earlier");
+        File to = new File(dir, "cking-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date(sav.lastModified())) + ".sav");
+        if (to.exists()) return;
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        File part = new File(dir, to.getName() + ".part");
+        try (InputStream in = new FileInputStream(sav); OutputStream out = new FileOutputStream(part)) {
+            copy(in, out);
+        }
+        //noinspection ResultOfMethodCallIgnored
+        part.setLastModified(sav.lastModified());
+        if (!part.renameTo(to)) throw new IOException("cannot write " + to);
     }
 
     private static void copyIn(ContentResolver cr, Uri src, File dst) throws IOException {

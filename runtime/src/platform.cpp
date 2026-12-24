@@ -1,6 +1,7 @@
 // Host OS services: macOS (Mach) and Android/Linux implementations.
 #include "platform.h"
 #include "crash_info.h"
+#include "core_choice.h"
 
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -138,6 +139,7 @@ bool find_big_cores(cpu_set_t& set, char* desc, size_t descSize, bool fastest = 
 }
 void big_cores_apply(int32_t tid) {
     g_pinned_any = true;
+    if (core_choice::active_rest()) return;  // (the player's choice places them: core_choice.cpp)
     if (sched_setaffinity(tid, sizeof g_big_set, &g_big_set) != 0) {
         char msg[80];
         snprintf(msg, sizeof msg, "[perf] big cores: thread %d refused (%s)", tid, strerror(errno));
@@ -203,7 +205,7 @@ uint64_t tid_cpu_ns(int32_t tid) {
 // 7+ Gen 3 and 855: the prime core; Helio G85: the two big ones): Snapdragon 7+ Gen 3 60 fps, 100% of the in-between frames.
 void game_fast_cores(bool on) {
     static const bool allowed = !getenv("WWHD_FAST_CORE") || atoi(getenv("WWHD_FAST_CORE")) != 0;
-    if (!allowed || !g_game_tid || on == g_game_fast) return;
+    if (!allowed || !g_game_tid || on == g_game_fast || core_choice::active_rest()) return;
     cpu_set_t set;
     char desc[128];
     if (on && !find_big_cores(set, desc, sizeof desc, true)) return;
@@ -302,24 +304,41 @@ static void perf_hint_add_thread() {
 // A new thread inherits its creator's affinity: threads the game or render thread starts (game
 // threads, shader compiles, the frame generation present thread) would crowd the big cores.
 static void drop_inherited_big_cores() {
-    if (!g_pinned_any.load(std::memory_order_relaxed)) return;
+    const core_choice::Mask rest = core_choice::active_rest();
+    if (!rest && !g_pinned_any.load(std::memory_order_relaxed)) return;
     cpu_set_t all;
     CPU_ZERO(&all);
-    for (int c = 0, n = (int)sysconf(_SC_NPROCESSORS_CONF); c < n && c < CPU_SETSIZE; c++) CPU_SET(c, &all);
+    for (int c = 0, n = (int)sysconf(_SC_NPROCESSORS_CONF); c < n && c < CPU_SETSIZE; c++)
+        if (!rest || (rest >> c & 1)) CPU_SET(c, &all);
     sched_setaffinity(0, sizeof all, &all);
 }
 
-void prefer_big_cores(bool game) {
+void place_frame_threads() {
     std::lock_guard<std::mutex> lk(g_hint_mu);
-    const int32_t tid = (int32_t)syscall(SYS_gettid);
-    if (game) g_game_tid = tid;
-    g_big_tids.push_back(tid);
-    if (g_big_state == 1) big_cores_apply(tid);
+    if (core_choice::active_rest()) return;
+    g_pinned_any = true;
+    g_game_fast = false;  // (frame interpolation: the fastest cores again with the next frame)
+    cpu_set_t all;
+    CPU_ZERO(&all);
+    for (int c = 0, n = (int)sysconf(_SC_NPROCESSORS_CONF); c < n && c < CPU_SETSIZE; c++) CPU_SET(c, &all);
+    for (int32_t t : g_big_tids) sched_setaffinity(t, sizeof all, g_big_state == 1 ? &g_big_set : &all);
+}
+
+void prefer_big_cores(bool game) {
+    {
+        std::lock_guard<std::mutex> lk(g_hint_mu);
+        const int32_t tid = (int32_t)syscall(SYS_gettid);
+        if (game) g_game_tid = tid;
+        g_big_tids.push_back(tid);
+        if (g_big_state == 1) big_cores_apply(tid);
+    }
+    core_choice::frame_thread();
 }
 #else
 void perf_hint_frame(int) {}
 int64_t last_busiest_ns() { return 0; }
 void prefer_big_cores(bool) {}
+void place_frame_threads() {}
 #endif
 
 void set_thread_high_priority() {

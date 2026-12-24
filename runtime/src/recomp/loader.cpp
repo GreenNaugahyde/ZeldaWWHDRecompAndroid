@@ -137,18 +137,18 @@ std::string hex(const uint8_t* p, size_t n) {
 
 }  // namespace
 
-std::string code_base_key(const std::string& rpxPath, const std::string& features) {
+static std::string make_key(const std::string& rpxPath, const std::string& features, bool module) {
     std::string rpx = read_file(rpxPath);
     if (rpx.empty()) return "";
     uint8_t h[20], hk[20], hh[20];
     disc::sha1((const uint8_t*)rpx.data(), rpx.size(), h);
     disc::sha1((const uint8_t*)wwhd_hooks, (size_t)(wwhd_hooks_end - wwhd_hooks), hk);
     disc::sha1((const uint8_t*)wwhd_hot, (size_t)(wwhd_hot_end - wwhd_hot), hh);
-    std::string key = std::string("recompiler ") + WWHD_RECOMP_VERSION + "\nhooks " + hex(hk, 20) + "\nhot " + hex(hh, 20) + "\nrpx " + hex(h, 20) + "\ncpu " +
+    std::string key = std::string("recompiler ") + WWHD_RECOMP_VERSION + (module ? std::string() : "\nhooks " + hex(hk, 20) + "\nhot " + hex(hh, 20)) + "\nrpx " + hex(h, 20) + "\ncpu " +
                       (features.empty() ? host_features() : features) + "\nopt " + std::to_string(kDefaultOptLevel) + "\n" + code_switches() + "\n";
     // another release: its address map decides the function names
     uint32_t entry = rpx.size() >= 0x1C ? (uint8_t)rpx[0x18] << 24 | (uint8_t)rpx[0x19] << 16 | (uint8_t)rpx[0x1A] << 8 | (uint8_t)rpx[0x1B] : 0;
-    if (release::known_entry(entry) && entry != kSupportedEntryPoint) {
+    if (!module && release::known_entry(entry) && entry != kSupportedEntryPoint) {
         std::string map = release::map_text(entry);
         uint8_t hm[20];
         disc::sha1((const uint8_t*)map.data(), map.size(), hm);
@@ -156,6 +156,9 @@ std::string code_base_key(const std::string& rpxPath, const std::string& feature
     }
     return key;
 }
+
+std::string code_base_key(const std::string& rpxPath, const std::string& features) { return make_key(rpxPath, features, false); }
+std::string code_module_key(const std::string& rpxPath, const std::string& features) { return make_key(rpxPath, features, true); }
 
 std::string code_cache_key(const std::string& rpxPath, const std::string& features) {
     std::string key = code_base_key(rpxPath, features);

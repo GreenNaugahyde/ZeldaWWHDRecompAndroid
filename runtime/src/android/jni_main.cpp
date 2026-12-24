@@ -1,5 +1,6 @@
 // Android entry points (JNI, class org.wwhdrecomp.app.Native). The activity owns the UI thread;
 // the runtime boots on a thread of its own and the game runs on its guest threads as on macOS.
+#include "../core_choice.h"
 #include "../gcmodel/hd_sword.h"
 #include <android/native_window_jni.h>
 #include <jni.h>
@@ -59,6 +60,10 @@ void set_upscale_mode(int m);
 bool ao_hires_enabled();
 void set_ao_hires(bool v);
 bool area_blur_enabled();
+bool depth_of_field();
+void set_depth_of_field(bool v);
+bool game_fxaa();
+void set_game_fxaa(bool v);
 void set_area_blur(bool v);
 int bloom_strength();
 void set_bloom_strength(int pct);
@@ -136,7 +141,7 @@ void open_save_folders_to_group() {
 JavaVM* g_vm = nullptr;
 jclass g_native_class = nullptr;
 jmethodID g_request_text = nullptr;
-jmethodID g_rumble = nullptr, g_rumble_hold = nullptr;
+jmethodID g_rumble = nullptr, g_rumble_hold = nullptr, g_save_failed = nullptr;
 std::atomic<bool> g_started{false};
 
 std::u16string jstr16(JNIEnv* env, jstring s) {
@@ -191,6 +196,13 @@ void rumble(const uint8_t* pattern, int bits) {
     if (env->ExceptionCheck()) env->ExceptionClear();
 }
 
+void save_failed() {  // the game could not write its save (hle/fs.cpp)
+    JNIEnv* env = env_for_thread();
+    if (!env || !g_save_failed) return;
+    env->CallStaticVoidMethod(g_native_class, g_save_failed);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
 void rumble_hold(bool on) {
     JNIEnv* env = env_for_thread();
     if (!env || !g_rumble_hold) return;
@@ -209,6 +221,7 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
     g_request_text = env->GetStaticMethodID(c, "requestTextInput", "(Ljava/lang/String;I)V");
     g_rumble = env->GetStaticMethodID(c, "rumble", "([BI)V");
     g_rumble_hold = env->GetStaticMethodID(c, "rumbleHold", "(Z)V");
+    g_save_failed = env->GetStaticMethodID(c, "saveFailed", "()V");
     return JNI_VERSION_1_6;
 }
 
@@ -221,7 +234,7 @@ bool gamepad_sounds();
 void set_remote_audio(int bits);
 int take_remote_audio(int stream, int16_t* out, int maxFrames);
 }
-namespace sound_volume { void set_music(int percent); void set_effects(int percent); }  // sound_volume.cpp
+namespace sound_volume { void set_music(int percent); void set_effects(int percent); void set_voices(int percent); void set_ambience(int percent); }  // sound_volume.cpp
 
 // null if `gameDir` holds the executable this build was recompiled from, else a message
 
@@ -599,7 +612,7 @@ static std::string compile_code(const std::string& gameDir, const std::string& o
     opt.hooksText.assign(wwhd_hooks, wwhd_hooks_end);
     opt.hotText.assign(wwhd_hot, wwhd_hot_end);
     opt.outDir = outDir;
-    opt.baseKey = recomp::code_base_key(opt.rpxPath, features);
+    opt.baseKey = recomp::code_module_key(opt.rpxPath, features);
     opt.features = features;
     opt.tune = tune;
     // about 500 MB per job; more than 4 barely help on big.LITTLE CPUs. Under ~3.5 GB (3 GB TV boxes; 4 GB phones
@@ -1005,6 +1018,9 @@ JNI_FN(void, setOption)(JNIEnv* env, jclass, jstring name, jint value) {
     if (n == "ao_mode") gfx::set_ao_mode(value);
     else if (n == "ao_hires") gfx::set_ao_hires(value != 0);
     else if (n == "area_blur") gfx::set_area_blur(value != 0);
+    else if (n == "depth_of_field") gfx::set_depth_of_field(value != 0);
+    else if (n == "game_fxaa") gfx::set_game_fxaa(value != 0);
+    else if (n == "avoid_fastest_cores") core_choice::choose(value != 0);
     else if (n == "bloom_strength") gfx::set_bloom_strength(value);
     else if (n == "distant_shadows") gfx::set_distant_shadows(value != 0);
     else if (n == "aniso") gfx::set_aniso(value != 0);
@@ -1092,6 +1108,8 @@ JNI_FN(void, setOption)(JNIEnv* env, jclass, jstring name, jint value) {
     else if (n == "gamepad_sounds") ax::set_gamepad_sounds(value != 0);
     else if (n == "music_volume") sound_volume::set_music(value);
     else if (n == "effects_volume") sound_volume::set_effects(value);
+    else if (n == "voices_volume") sound_volume::set_voices(value);
+    else if (n == "ambience_volume") sound_volume::set_ambience(value);
     else if (n == "remote_audio") ax::set_remote_audio(value);
     else if (n == "postbox_same_day") mods::set_postbox_same_day(value != 0);
     else if (n == "postbox_present") mods::postbox_present();
@@ -1147,6 +1165,10 @@ JNI_FN(jint, getOption)(JNIEnv* env, jclass, jstring name) {
     if (n == "auto_state") return ss::auto_interval();
     if (n == "ao_hires") return gfx::ao_hires_enabled();
     if (n == "area_blur") return gfx::area_blur_enabled();
+    if (n == "depth_of_field") return gfx::depth_of_field();
+    if (n == "game_fxaa") return gfx::game_fxaa();
+    if (n == "avoid_fastest_cores") return core_choice::chosen();
+    if (n == "avoid_fastest_cores_state") return core_choice::device_state();
     if (n == "bloom_strength") return gfx::bloom_strength();
     if (n == "distant_shadows") return gfx::distant_shadows();
     if (n == "aniso") return gfx::aniso_enabled();

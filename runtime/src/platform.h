@@ -22,6 +22,8 @@ void set_thread_high_priority();
 // (game: the game's main thread, which frame interpolation also keeps on the fastest cores; see
 // game_fast_cores in platform.cpp)
 void prefer_big_cores(bool game);
+// after "Keep off the fastest cores" (core_choice.h) was switched off: those threads where they belong without it
+void place_frame_threads();
 // once per frame shown (render thread): reports the frame's CPU work of the game, render and present
 // threads to Android's performance hint session (no-op elsewhere); framesPerStep: frames shown per
 // 30 Hz game step (frame interpolation: 2 at 60 fps), which divides the target
